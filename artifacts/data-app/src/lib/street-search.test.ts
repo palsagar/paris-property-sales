@@ -19,6 +19,7 @@ test("streetWords writes short forms in full and drops small words", () => {
   assert.deepEqual(streetWords("Bd Voltaire"), ["boulevard", "voltaire"]);
   assert.deepEqual(streetWords("rue du fbg st-antoine"), ["rue", "faubourg", "saint", "antoine"]);
   assert.deepEqual(streetWords("Rue de l'Odéon"), ["rue", "odeon"]);
+  assert.deepEqual(streetWords("Rue Ste Anne"), ["rue", "sainte", "anne"]);
 });
 
 test("typedWords needs three characters besides the street type", () => {

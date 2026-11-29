@@ -21,7 +21,7 @@ const splitWords = (text: string) =>
 const FULL = new Map<string, string[]>([
   ...Object.entries(TYPES).map(([short, full]): [string, string[]] => [short, splitWords(full)]),
   ...Object.entries({
-    st: "saint", fbg: "faubourg", gal: "general", gen: "general", mal: "marechal",
+    st: "saint", ste: "sainte", fbg: "faubourg", gal: "general", gen: "general", mal: "marechal",
     doc: "docteur", dr: "docteur", pres: "president", pdt: "president", cdt: "commandant",
   }).map(([short, full]): [string, string[]] => [short, [full]]),
 ]);
