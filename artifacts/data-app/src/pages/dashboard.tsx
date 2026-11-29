@@ -132,15 +132,15 @@ function ViewHost(props: DatasetProps) {
   return (
     <RequestedView.Provider value={requested}>
       <PanelChoicesContext.Provider value={panelChoices}>
-        <DashboardView {...props} view={shown} requested={viewRef} patch={patch} selectArea={selectArea} selectAreaOnly={selectAreaOnly} clearStreet={clearStreet} movedTo={movedTo}
+        <DashboardView {...props} view={shown} requested={viewRef} patch={patch} selectArea={selectArea} selectAreaOnly={selectAreaOnly} selectStreet={selectStreet} clearStreet={clearStreet} movedTo={movedTo}
           quartiers={quartiers} communes={communes} />
       </PanelChoicesContext.Provider>
     </RequestedView.Provider>
   );
 }
 
-const DashboardView = memo(function DashboardView({ datasetFrom, datasetTo, releaseMonth, years, view, requested, patch, selectArea, selectAreaOnly, clearStreet, movedTo, quartiers, communes }: DatasetProps & {
-  view: ViewState; requested: { readonly current: ViewState }; quartiers: QMeta[]; communes: CommuneMeta[]; patch: Patch; selectArea: (a: Area, via: AreaVia) => void; selectAreaOnly: (a: Area, via: AreaVia) => void; clearStreet: () => void; movedTo: { from?: string; to?: string } | null;
+const DashboardView = memo(function DashboardView({ datasetFrom, datasetTo, releaseMonth, years, view, requested, patch, selectArea, selectAreaOnly, selectStreet, clearStreet, movedTo, quartiers, communes }: DatasetProps & {
+  view: ViewState; requested: { readonly current: ViewState }; quartiers: QMeta[]; communes: CommuneMeta[]; patch: Patch; selectArea: (a: Area, via: AreaVia) => void; selectAreaOnly: (a: Area, via: AreaVia) => void; selectStreet: (s: Street) => void; clearStreet: () => void; movedTo: { from?: string; to?: string } | null;
 }) {
   const { ptype, area, from, to, mapMode, mapLevel, rank, street } = view;
   const { isDark, toggle: toggleTheme } = useTheme();
@@ -345,7 +345,7 @@ const DashboardView = memo(function DashboardView({ datasetFrom, datasetTo, rele
         </section>
 
         <SelectionBar chartView={chartView} datasetFrom={datasetFrom} datasetTo={datasetTo} years={years} isDark={isDark} quartiers={quartiers} communes={communes} qById={qById} arrNames={arrNames}
-          count={summary.data?.count} />
+          count={summary.data?.count} onSelectStreet={selectStreet} />
         {movedTo && ef === movedTo.from && et === movedTo.to && (
           <p className="mt-3 text-[14px] text-muted-foreground print:hidden" data-testid="period-moved-notice" role="status">
             {tx.page.moved(rangeLabel(ef, et))}

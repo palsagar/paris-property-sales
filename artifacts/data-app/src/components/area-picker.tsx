@@ -1,9 +1,13 @@
 import { useId, useMemo, useState } from "react";
 import { Check } from "lucide-react";
+import type { Street } from "@workspace/api-client-react";
 import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from "@/components/ui/command";
 import { DEPARTMENT_NAMES, arrPostcode, arrSearchTerms, searchScore, searchValue, type Area, type DepartmentId, type RankGroup } from "@/lib/areas";
 import { arrLabel } from "@/lib/fmt";
 import { t } from "@/lib/i18n/messages";
+import { streetName } from "@/lib/street";
+import { searchStreets, streetArea, streetKey } from "@/lib/street-search";
+import { useStreetIndex } from "@/lib/use-street-index";
 
 export type QMeta = { id: string; name: string; arr: number };
 export type CommuneMeta = { id: string; name: string; group: RankGroup };
@@ -13,18 +17,23 @@ type Option = { id: string; name: string; context?: string; extra?: string; area
 const DEPARTMENTS = Object.entries(DEPARTMENT_NAMES) as [DepartmentId, string][];
 const departmentOption = ([id, name]: [DepartmentId, string]): Option => ({ id, name, area: { kind: "department", id } });
 
+/** The start of a Street item's value. Every Area match scores 1 or more, and a Street 0.5, so the Areas stay above the Streets. */
+const STREET = "\u0000street";
+const score = (value: string, search: string) => (value.startsWith(STREET) ? 0.5 : searchScore(value, search));
+
 const tileCls = (on: boolean, near = false) =>
   `h-10 rounded-lg border text-[14px] font-medium transition-colors ${on ? "bg-primary text-primary-foreground border-primary" : near ? "border-foreground bg-card" : "border-border bg-card hover:bg-sunken"}`;
 
 /**
  * Chooses an Area. Empty, it shows Paris and its 20 Arrondissements as tiles and the three Departments. Typed, it
  * searches All Paris, every Arrondissement (by number, postcode or name), Department, Quartier, Commune and Major
- * town. It is the body of the Area popover on a laptop and of the Selection sheet on a phone. `onSelect` reports the
- * control used, for analytics: tiles are "buttons". `arrNames` holds each Arrondissement's own name, such as Popincourt.
+ * town, and from the third typed character the Streets, which select their Area and the Street. It is the body of the
+ * Area popover on a laptop and of the Selection sheet on a phone. `onSelect` reports the control used, for analytics:
+ * tiles are "buttons". `arrNames` holds each Arrondissement's own name, such as Popincourt.
  */
-export function AreaPicker({ quartiers, communes, arrNames, area, selArr, onSelect, autoFocus = false }: {
-  quartiers: QMeta[]; communes: CommuneMeta[]; arrNames: Map<number, string>; area: Area; selArr?: number;
-  onSelect: (a: Area, via: "buttons" | "search") => void; autoFocus?: boolean;
+export function AreaPicker({ quartiers, communes, arrNames, area, selArr, street, onSelect, onSelectStreet, autoFocus = false }: {
+  quartiers: QMeta[]; communes: CommuneMeta[]; arrNames: Map<number, string>; area: Area; selArr?: number; street?: string;
+  onSelect: (a: Area, via: "buttons" | "search") => void; onSelectStreet: (s: Street) => void; autoFocus?: boolean;
 }) {
   const inputId = useId();
   const [search, setSearch] = useState("");
@@ -49,16 +58,18 @@ export function AreaPicker({ quartiers, communes, arrNames, area, selArr, onSele
     const best = (options: Option[]) => Math.max(...options.map((o) => searchScore(searchValue(o.name, o.id, o.extra), search)));
     return groups.map((g) => [g, best(g[1])] as const).sort((a, b) => b[1] - a[1]).map(([g]) => g);
   }, [groups, search]);
+  const index = useStreetIndex();
+  const streets = useMemo(() => (index && search ? searchStreets(index, search, area) : []), [index, search, area]);
   const tx = t();
   const selected = JSON.stringify(area);
 
   return (
-    <Command filter={searchScore} className="bg-transparent overflow-visible" data-testid="area-picker">
+    <Command filter={score} className="bg-transparent overflow-visible" data-testid="area-picker">
       <div className="flex flex-col gap-1.5">
         <label htmlFor={inputId} className="text-[14px] font-medium">{tx.picker.find}</label>
         <div className="rounded-lg border border-control bg-background focus-within:ring-2 focus-within:ring-ring [&_[cmdk-input-wrapper]]:border-0">
           <CommandInput id={inputId} value={search} onValueChange={setSearch} autoFocus={autoFocus}
-            placeholder="11e, Odéon, Montreuil…" data-testid="input-area-search" className="h-11 text-[16px] md:text-[14px] focus-visible:outline-none" />
+            placeholder={tx.picker.placeholder} data-testid="input-area-search" className="h-11 text-[16px] md:text-[14px] focus-visible:outline-none" />
         </div>
       </div>
       {search ? (
@@ -75,6 +86,21 @@ export function AreaPicker({ quartiers, communes, arrNames, area, selArr, onSele
               ))}
             </CommandGroup>
           ))}
+          {streets.length > 0 && (
+            <CommandGroup heading={tx.picker.streets}>
+              {streets.map((s) => {
+                const key = streetKey(s);
+                const context = s.arrondissement != null ? arrLabel(s.arrondissement) : communes.find((c) => c.id === s.commune)?.name;
+                return (
+                  <CommandItem key={key} value={`${STREET} ${key}`.toLowerCase()} onSelect={() => onSelectStreet(s)} data-testid={`option-street-${key}`}
+                    className="min-h-10 pointer-coarse:min-h-11 text-[14px]">
+                    <span className="flex-1">{streetName(s.name)}{context && <span className="text-muted-foreground"> · {context}</span>}</span>
+                    {street === s.name && JSON.stringify(streetArea(s)) === selected && <Check className="w-4 h-4 text-primary" aria-label={tx.picker.selected} />}
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+          )}
         </CommandList>
       ) : (
         <div className="mt-4 flex flex-col gap-4">
