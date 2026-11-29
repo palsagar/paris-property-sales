@@ -258,6 +258,7 @@ paths:
         - $ref: "#/components/parameters/Commune"
         - $ref: "#/components/parameters/From"
         - $ref: "#/components/parameters/To"
+        - $ref: "#/components/parameters/Street"
         - name: sortBy
           in: query
           required: false
@@ -294,6 +295,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TransactionPage"
+  /streets:
+    get:
+      operationId: listStreets
+      tags: [sales]
+      summary: Every Street with at least one Sale, busiest first
+      responses:
+        "200":
+          description: One item for each Street in each Area, with its count of Sales
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StreetList"
   /geo/arrondissements:
     get:
       operationId: getArrondissementBoundaries
@@ -374,6 +387,15 @@ components:
       schema:
         type: string
         pattern: "^[0-9]{5}$"
+    Street:
+      name: street
+      in: query
+      required: false
+      description: Restrict to the Sales of one Street, by its name. A Street is named within an Area, so pair it with an Area parameter.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 60
     From:
       name: from
       in: query
@@ -769,6 +791,29 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/SalePoint"
+    Street:
+      type: object
+      required: [name, arrondissement, commune, sales]
+      description: One Street in one Area. Exactly one of arrondissement and commune is not null.
+      properties:
+        name:
+          type: string
+        arrondissement:
+          type: ["integer", "null"]
+        commune:
+          type: ["string", "null"]
+          description: INSEE commune code, null in Paris
+        sales:
+          type: integer
+          description: Count of the Sales on this Street in this Area
+    StreetList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Street"
     TransactionPage:
       type: object
       required: [total, items]

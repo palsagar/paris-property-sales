@@ -342,6 +342,26 @@ export interface SalePointsPage {
   items: SalePoint[];
 }
 
+/**
+ * One Street in one Area. Exactly one of arrondissement and commune is not null.
+ */
+export interface Street {
+  name: string;
+  /** @nullable */
+  arrondissement: number | null;
+  /**
+     * INSEE commune code, null in Paris
+     * @nullable
+     */
+  commune: string | null;
+  /** Count of the Sales on this Street in this Area */
+  sales: number;
+}
+
+export interface StreetList {
+  items: Street[];
+}
+
 export interface TransactionPage {
   total: number;
   items: Transaction[];
@@ -386,6 +406,11 @@ export const DepartmentParameter = {
  * Restrict to one Commune, identified by its INSEE code (the id of the commune boundaries and area stats).
  */
 export type CommuneParameter = string;
+
+/**
+ * Restrict to the Sales of one Street, by its name. A Street is named within an Area, so pair it with an Area parameter.
+ */
+export type StreetParameter = string;
 
 /**
  * First day to include (YYYY-MM-DD). Defaults to the start of the data.
@@ -766,6 +791,12 @@ from?: FromParameter;
  * @pattern ^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$
  */
 to?: ToParameter;
+/**
+ * Restrict to the Sales of one Street, by its name. A Street is named within an Area, so pair it with an Area parameter.
+ * @minLength 1
+ * @maxLength 60
+ */
+street?: StreetParameter;
 sortBy?: ListTransactionsSortBy;
 sortDir?: ListTransactionsSortDir;
 /**

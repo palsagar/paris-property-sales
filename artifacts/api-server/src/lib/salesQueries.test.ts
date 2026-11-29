@@ -12,6 +12,7 @@ import {
   salePoints,
   saleAreaName,
   salesByRooms,
+  streetList,
   summaryStats,
   transactionPage,
   trendPoints,
@@ -23,6 +24,7 @@ let changeDb: SalesDb;
 let fewEndDb: SalesDb;
 let numericDb: SalesDb;
 let capDb: SalesDb;
+let streetDb: SalesDb;
 
 /** 5,001 located Sales, one per day from 2010-01-01, so "c5000" is the newest and "c0000" the oldest. */
 const capSales: FixtureSale[] = Array.from({ length: 5001 }, (_, i) => ({
@@ -53,6 +55,14 @@ before(async () => {
   });
   numericDb = await createSalesFixture([inArr("n1", 10), inArr("n2", 2)]);
   capDb = await createSalesFixture(capSales);
+  // "Rue A" exists in Arrondissement 1 (s1) and in one Commune.
+  streetDb = await createSalesFixture([
+    ...FIXTURE_SALES,
+    { id: "s6", date: "2024-04-01", type: "Appartement", price: 100000, surface: 10, pricePerSqm: 10000, rooms: 1,
+      department: "92", commune: "92050", arr: null, quartier: null, lon: null, lat: null, street: "Rue A" },
+    { id: "s7", date: "2024-04-02", type: "Appartement", price: 100000, surface: 10, pricePerSqm: 10000, rooms: 1,
+      arr: 1, quartier: null, lon: null, lat: null, street: "" },
+  ]);
 });
 
 test("summary of the fixture", async () => {
@@ -550,4 +560,20 @@ test("House share", async () => {
   assert.equal((await salesByRooms(mixed, f))[0]!.houseShare, 25);
   // No Sales gives null.
   assert.equal((await summaryStats(mixed, { commune: "99999" }, null)).houseShare, null);
+});
+
+test("streetList gives one row for each Street, with its count of Sales", async () => {
+  const rows = await streetList(streetDb);
+  const inFirst = rows.find((r) => r.name === "Rue A" && r.arr === 1);
+  assert.deepEqual(inFirst, { name: "Rue A", arr: 1, commune: null, sales: 1 });
+  // The same name in a Commune is another Street.
+  assert.equal(rows.filter((r) => r.name === "Rue A").length, 2);
+  assert.ok(rows.every((r) => r.name !== ""));
+});
+
+test("a street filter keeps the Sales of that Street in the named Area only", async () => {
+  const page = await transactionPage(streetDb, { arrondissement: 1, street: "Rue A" }, "date", "desc", 25, 0);
+  assert.deepEqual(page.items.map((i) => i.id), ["s1"]);
+  const none = await transactionPage(streetDb, { arrondissement: 2, street: "Rue A" }, "date", "desc", 25, 0);
+  assert.equal(none.total, 0);
 });

@@ -35,6 +35,7 @@ import type {
   RoomsStat,
   SalePointsPage,
   SalesSummary,
+  StreetList,
   TransactionPage,
   TrendPoint
 } from './api.schemas';
@@ -1058,6 +1059,83 @@ export function useListTransactions<TData = Awaited<ReturnType<typeof listTransa
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getListTransactionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListStreetsUrl = () => {
+
+
+
+
+  return `/api/streets`
+}
+
+/**
+ * @summary Every Street with at least one Sale, busiest first
+ */
+export const listStreets = async ( options?: Parameters<typeof customFetch>[1]): Promise<StreetList> => {
+
+  return customFetch<StreetList>(getListStreetsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListStreetsQueryKey = () => {
+    return [
+    `/api/streets`
+    ] as const;
+    }
+
+
+export const getListStreetsQueryOptions = <TData = Awaited<ReturnType<typeof listStreets>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listStreets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListStreetsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listStreets>>> = ({ signal }) => listStreets({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listStreets>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListStreetsQueryResult = NonNullable<Awaited<ReturnType<typeof listStreets>>>
+export type ListStreetsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Every Street with at least one Sale, busiest first
+ */
+
+export function useListStreets<TData = Awaited<ReturnType<typeof listStreets>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listStreets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListStreetsQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

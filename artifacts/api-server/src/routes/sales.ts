@@ -259,7 +259,7 @@ router.get("/sales/transactions", async (req, res): Promise<void> => {
   const q = ListTransactionsQueryParams.parse(req.query);
   const { total, items } = await transactionPage(
     salesDb,
-    toFilter(q),
+    { ...toFilter(q), street: q.street },
     q.sortBy,
     q.sortDir,
     q.limit,

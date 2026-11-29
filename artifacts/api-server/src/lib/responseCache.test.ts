@@ -49,6 +49,9 @@ async function startApp(maxBytes?: number): Promise<string> {
   routes.get("/sales/by-commune", (_req, res) => {
     res.json({ communes: [] });
   });
+  routes.get("/streets", (_req, res) => {
+    res.json({ items: [] });
+  });
   routes.get("/healthz", (_req, res) => {
     res.json({ status: "ok" });
   });
@@ -206,6 +209,12 @@ describe("Areas in the query", () => {
     const url = `${base}/sales/by-commune?propertyType=all`;
     assert.equal((await get(url)).cache, "MISS");
     assert.equal((await get(url)).cache, "HIT");
+  });
+
+  test("the list of Streets is cached", async () => {
+    const base = await startApp();
+    assert.equal((await get(`${base}/streets`)).cache, "MISS");
+    assert.equal((await get(`${base}/streets`)).cache, "HIT");
   });
 });
 
