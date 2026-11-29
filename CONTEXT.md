@@ -105,6 +105,11 @@ A Commune outside the three Departments that the site includes: either it has at
 _French_: Grande ville
 _Avoid_: Outer ring, satellite town
 
+**Street**:
+A street name inside one Arrondissement or one Commune, on which at least one Sale is recorded. A Street is not an Area. Choosing a Street selects the Arrondissement or the Commune that contains it. The same name in two Communes is two Streets, and a street that crosses two Arrondissements is two Streets. A chosen Street narrows the Sales list only. No figure or chart is computed for a Street.
+_French_: Voie
+_Avoid_: Address, road
+
 **Period**:
 The dates a Visitor has chosen. It defaults to all the dates in the latest DVF release.
 _French_: Période
@@ -116,7 +121,7 @@ _French_: Année partielle
 _Avoid_: Incomplete year
 
 **Selection**:
-A property type, an Area and a Period, taken together. Every panel on the site describes the Sales in the current Selection.
+A property type, an Area and a Period, taken together. Every panel on the site describes the Sales in the current Selection. The Sales list can narrow them further to one Street.
 _French_: Sélection
 _Avoid_: Scope, filters, slice, view
 
@@ -135,6 +140,8 @@ _Avoid_: User, customer
 - A **Change** is calculated from two **Change windows** inside one **Period**.
 - A **Commune** belongs to one **Department** or is a **Major town**, never both.
 - A **Quartier** belongs to one **Arrondissement**, and an **Arrondissement** belongs to Paris. A **Commune** has no smaller Area inside it.
+- A **Street** belongs to exactly one **Arrondissement** or one **Commune**. A **Sale location** names one **Street**.
+- A **Street** is not part of a **Selection**. A change of **Area** removes the chosen Street. A change of property type or **Period** keeps it.
 
 ## Example dialogue
 
