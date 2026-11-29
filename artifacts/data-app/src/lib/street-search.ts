@@ -13,9 +13,9 @@ export function streetArea(s: Pick<Street, "arrondissement" | "commune">): Area 
   return s.arrondissement != null ? { kind: "arr", arr: s.arrondissement } : { kind: "commune", id: s.commune! };
 }
 
-/** Without accents, in lower case, split on spaces, apostrophes, dots and hyphens. */
+/** Without accents, in lower case, split on spaces, apostrophes, dots, commas and hyphens. */
 const splitWords = (text: string) =>
-  text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/['’.-]/g, " ").split(/\s+/).filter(Boolean);
+  text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/['’.,-]/g, " ").split(/\s+/).filter(Boolean);
 
 /** Short forms written in full. "Rond-point" gives two words, as it does in a Street name. */
 const FULL = new Map<string, string[]>([
@@ -27,7 +27,8 @@ const FULL = new Map<string, string[]>([
 ]);
 const STREET_TYPES = new Set([...Object.values(TYPES).flatMap(splitWords), "rue", "quai", "voie", "villa"]);
 const SMALL = new Set(["de", "du", "des", "la", "le", "les", "l", "d", "et", "au", "aux", "sur", "sous", "en"]);
-const HOUSE_NUMBER = /^\d+\s*(bis|ter|quater)?\s+(?=\S)/i;
+/** "12 ", "12 bis ", "12, " or "12 bis, " in front of words. */
+const HOUSE_NUMBER = /^\d+\s*(bis|ter|quater)?\s*(,\s*|\s+)(?=\S)/i;
 
 /** The words the search compares, for a Street name and for a typed text alike. */
 export function streetWords(text: string): string[] {
@@ -36,9 +37,12 @@ export function streetWords(text: string): string[] {
 
 /** The words of a typed text, or null when the text is too short to search Streets. */
 export function typedWords(typed: string): string[] | null {
-  const words = streetWords(typed.trimStart().replace(HOUSE_NUMBER, ""));
-  const length = words.filter((w) => !STREET_TYPES.has(w)).reduce((n, w) => n + w.length, 0);
-  return length >= 3 ? words : null;
+  const text = typed.trimStart().replace(HOUSE_NUMBER, "");
+  // Count the characters as typed: "st" is 2, not the 5 of "saint". Street types and small words do not count.
+  const length = splitWords(text)
+    .filter((w) => !SMALL.has(w) && !(FULL.get(w) ?? [w]).every((f) => STREET_TYPES.has(f)))
+    .reduce((n, w) => n + w.length, 0);
+  return length >= 3 ? streetWords(text) : null;
 }
 
 type Doc = { id: number; name: string };

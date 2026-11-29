@@ -20,6 +20,7 @@ test("streetWords writes short forms in full and drops small words", () => {
   assert.deepEqual(streetWords("rue du fbg st-antoine"), ["rue", "faubourg", "saint", "antoine"]);
   assert.deepEqual(streetWords("Rue de l'Odéon"), ["rue", "odeon"]);
   assert.deepEqual(streetWords("Rue Ste Anne"), ["rue", "sainte", "anne"]);
+  assert.deepEqual(streetWords("Rivoli,"), ["rivoli"]);
 });
 
 test("typedWords needs three characters besides the street type", () => {
@@ -29,11 +30,18 @@ test("typedWords needs three characters besides the street type", () => {
   assert.equal(typedWords("rue de la"), null);
   assert.equal(typedWords(""), null);
   assert.deepEqual(typedWords("rue obe"), ["rue", "obe"]);
+  // The characters count as typed, before a short form is written in full.
+  assert.equal(typedWords("st"), null);
+  assert.equal(typedWords("dr"), null);
+  assert.equal(typedWords("rue st"), null);
+  assert.deepEqual(typedWords("st a"), ["saint", "a"]);
 });
 
 test("typedWords drops a house number in front of words, and keeps a number alone", () => {
   assert.deepEqual(typedWords("12 rue de rivoli"), ["rue", "rivoli"]);
   assert.deepEqual(typedWords("12 bis rue de rivoli"), ["rue", "rivoli"]);
+  assert.deepEqual(typedWords("12, rue de rivoli"), ["rue", "rivoli"]);
+  assert.deepEqual(typedWords("12 bis, rue de rivoli"), ["rue", "rivoli"]);
   assert.deepEqual(typedWords("75011"), ["75011"]);
   assert.equal(typedWords("11"), null);
 });
