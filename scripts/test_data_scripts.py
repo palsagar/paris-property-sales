@@ -24,6 +24,7 @@ from build_paris_sales import (
     Previous,
     Sale,
     assign_ids,
+    canonical_street,
     check_columns,
     check_release,
     classify_mutation,
@@ -292,6 +293,34 @@ def make_sale(**overrides: Any) -> Sale:
     }
     sale.update(overrides)
     return cast(Sale, sale)
+
+
+class CanonicalStreetTest(unittest.TestCase):
+    def test_expands_short_forms_inside_the_name(self):
+        self.assertEqual(canonical_street("RUE DU FBG ST ANTOINE"), "Rue Du Faubourg Saint Antoine")
+        self.assertEqual(canonical_street("AV DU GAL LECLERC"), "Av Du General Leclerc")
+        self.assertEqual(canonical_street("RUE DU DOC ROUX"), "Rue Du Docteur Roux")
+        self.assertEqual(canonical_street("AV DU PDT WILSON"), "Av Du President Wilson")
+
+    def test_writes_pres_in_full_only_after_du(self):
+        self.assertEqual(canonical_street("AV DU PRES F ROOSEVELT"), "Av Du President F Roosevelt")
+        self.assertEqual(canonical_street("RUE DU MOULIN DES PRES"), "Rue Du Moulin Des Pres")
+        self.assertEqual(canonical_street("PL SAINT GERMAIN DES PRES"), "Pl Saint Germain Des Pres")
+        self.assertEqual(canonical_street("RUE DES PRES HAUTS"), "Rue Des Pres Hauts")
+        self.assertEqual(canonical_street("IMP SOUS LES PRES"), "Imp Sous Les Pres")
+
+    def test_keeps_the_leading_street_type_short(self):
+        # The dashboard writes the type in full (lib/street.ts). "St" as a first word is not "Saint".
+        self.assertEqual(canonical_street("BD DE SEBASTOPOL"), "Bd De Sebastopol")
+        self.assertEqual(canonical_street("ST JEAN"), "St Jean")
+
+    def test_gives_one_spelling_to_an_apostrophe(self):
+        self.assertEqual(canonical_street("AV DE L'EUROPE"), "Av De L Europe")
+        self.assertEqual(canonical_street("RUE DE L ODEON"), "Rue De L Odeon")
+
+    def test_joins_runs_of_spaces(self):
+        self.assertEqual(canonical_street("  RUE   DE  RIVOLI "), "Rue De Rivoli")
+        self.assertEqual(canonical_street(""), "")
 
 
 class AssignIdsTest(unittest.TestCase):

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { parseView, viewQuery, type ViewState } from "./view-state";
 import type { Area } from "./areas";
 
-const base: ViewState = { ptype: "all", area: { kind: "paris" }, rank: "paris", from: undefined, to: undefined, mapMode: "level", mapLevel: "arr", gran: "quarter" };
+const base: ViewState = { ptype: "all", area: { kind: "paris" }, rank: "paris", street: undefined, from: undefined, to: undefined, mapMode: "level", mapLevel: "arr", gran: "quarter" };
 
 test("a link reproduces each kind of Area", () => {
   const areas: Area[] = [
@@ -75,4 +75,23 @@ test("a new Area adds a history entry; any other change replaces it", async () =
   assert.equal(historyMode({ ...base, area: { kind: "arr", arr: 11 } }, { ...base, area: { kind: "q", id: "7511101" } }), "push");
   assert.equal(historyMode(base, { ...base, from: "2024-01-01", to: "2024-12-31" }), "replace");
   assert.equal(historyMode(base, { ...base, ptype: "Maison", mapMode: "dots" }), "replace");
+});
+
+test("a link can carry a Street on an Arrondissement or a Commune", () => {
+  assert.equal(parseView("?arr=11&street=Rue+Oberkampf").street, "Rue Oberkampf");
+  assert.equal(parseView("?commune=93048&street=Av+De+L+Europe").street, "Av De L Europe");
+  assert.equal(viewQuery(parseView("?arr=11&street=Rue+Oberkampf")), "arr=11&street=Rue+Oberkampf");
+});
+
+test("a Street on any other Area, an empty one or one above 60 characters is dropped", () => {
+  for (const q of ["?street=Rue+A", "?q=7510501&street=Rue+A", "?dept=93&street=Rue+A", "?arr=11&street=", `?arr=11&street=${"a".repeat(61)}`]) {
+    assert.equal(parseView(q).street, undefined);
+  }
+});
+
+test("a new Street adds a history entry, as a new Area does", async () => {
+  const { historyMode } = await import("./view-state");
+  const arr11: Area = { kind: "arr", arr: 11 };
+  assert.equal(historyMode({ area: arr11 }, { area: arr11, street: "Rue Oberkampf" }), "push");
+  assert.equal(historyMode({ area: arr11, street: "Rue Oberkampf" }, { area: arr11, street: "Rue Oberkampf" }), "replace");
 });

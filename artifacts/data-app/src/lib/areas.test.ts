@@ -142,11 +142,18 @@ test("searchScore ranks an exact name above a name that starts with the text, an
 });
 
 test("a click on the selected Area clicks it off, back to Paris", () => {
-  assert.deepEqual(areaChange({ kind: "arr", arr: 5 }, { kind: "arr", arr: 5 }), { area: { kind: "paris" }, rank: "paris" });
-  assert.deepEqual(areaChange({ kind: "paris" }, { kind: "commune", id: "92012" }), { area: { kind: "commune", id: "92012" }, rank: "92" });
+  assert.deepEqual(areaChange({ kind: "arr", arr: 5 }, { kind: "arr", arr: 5 }), { area: { kind: "paris" }, rank: "paris", street: undefined });
+  assert.deepEqual(areaChange({ kind: "paris" }, { kind: "commune", id: "92012" }), { area: { kind: "commune", id: "92012" }, rank: "92", street: undefined });
 });
 
 test("a dot click on the selected Area keeps it, so a double-click does not undo the selection", () => {
   assert.deepEqual(areaChange({ kind: "arr", arr: 17 }, { kind: "arr", arr: 17 }, false), {});
-  assert.deepEqual(areaChange({ kind: "paris" }, { kind: "q", id: "7511701" }, false), { area: { kind: "q", id: "7511701" }, rank: "paris" });
+  assert.deepEqual(areaChange({ kind: "paris" }, { kind: "q", id: "7511701" }, false), { area: { kind: "q", id: "7511701" }, rank: "paris", street: undefined });
+});
+
+test("a change of Area removes the Street", () => {
+  const change = areaChange({ kind: "arr", arr: 11 }, { kind: "q", id: "7511101" });
+  assert.ok("street" in change && change.street === undefined);
+  // Applied as a patch, it clears the Street of the view.
+  assert.equal({ street: "Rue Oberkampf", ...change }.street, undefined);
 });

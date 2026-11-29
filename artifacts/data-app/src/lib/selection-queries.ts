@@ -56,8 +56,8 @@ export const parisSummaryParams = (v: Selection) => summaryParams({ ...v, area: 
 /** The All Paris line beside an Area's trend. */
 export const parisTrendParams = (v: Selection & Pick<ViewState, "gran">, c: PanelChoices) =>
   ({ ...areaStatParams(v), granularity: v.gran, window: trendWindow(v.gran, isQuartier(v), c.smooth) });
-export const transactionParams = (v: Selection, c: PanelChoices, offset: number) =>
-  ({ ...summaryParams(v), sortBy: c.sortBy, sortDir: c.sortDir, limit: TRANSACTIONS_PAGE, offset });
+export const transactionParams = (v: Selection & Pick<ViewState, "street">, c: PanelChoices, offset: number) =>
+  ({ ...summaryParams(v), street: v.street, sortBy: c.sortBy, sortDir: c.sortDir, limit: TRANSACTIONS_PAGE, offset });
 
 /** The query options of exactly the requests that the panels of this view make. */
 export function selectionQueries(v: ViewState, c: PanelChoices) {

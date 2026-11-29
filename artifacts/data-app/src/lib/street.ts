@@ -3,7 +3,7 @@
  * so this writes the common types in full and puts the French small words in lower case: "Carrefour de l'Odeon".
  * DVF has no accents, and this does not add them.
  */
-const TYPES: Record<string, string> = {
+export const TYPES: Record<string, string> = {
   all: "Allée", av: "Avenue", bd: "Boulevard", car: "Carrefour", che: "Chemin", chem: "Chemin", chs: "Chaussée",
   cite: "Cité", crs: "Cours", dom: "Domaine", dne: "Domaine", esp: "Esplanade", imp: "Impasse", jard: "Jardin",
   pas: "Passage", pass: "Passage", pl: "Place", prom: "Promenade", prv: "Parvis", res: "Résidence", rle: "Ruelle",

@@ -5,7 +5,8 @@ import {
   useGetSalesByCommune, getGetSalesByCommuneQueryKey,
   useGetAreaTrend, getGetAreaTrendQueryKey,
   useGetArrondissementBoundaries, useGetQuartierBoundaries, useGetCommuneBoundaries,
-  type AreaStat, type AreaTrendPoint, type GranularityParameter, type YearRange,
+  useListStreets, getListStreetsQueryKey,
+  type AreaStat, type Street, type AreaTrendPoint, type GranularityParameter, type YearRange,
 } from "@workspace/api-client-react";
 import { Sun, Moon, Printer, X, Link2, MoreHorizontal } from "lucide-react";
 import { useViewState, viewQuery, type MapLevel, type MapMode, type ViewState } from "@/lib/view-state";
@@ -18,6 +19,7 @@ import { makeStepScale, quantileThresholds } from "@/lib/colour-scale";
 import { arrLabel, rangeLabel, longMonthLabel, monthLabel, num, keep, yearRangeLabel } from "@/lib/fmt";
 import { areaStatParams, areaTrendParams, heatParams, parisSummaryParams, summaryParams, type PanelChoices } from "@/lib/selection-queries";
 import { PanelChoicesContext, RequestedView, useShownView, type Patch } from "@/lib/shown-view";
+import { streetArea, streetKey } from "@/lib/street-search";
 import { FetchDot, Segmented, iconBtnCls, outlineBtnCls } from "@/components/ui-bits";
 import { Kpis } from "@/components/kpis";
 import { HeroTrend } from "@/components/hero-trend";
@@ -82,7 +84,7 @@ function ViewHost(props: DatasetProps) {
   useEffect(() => {
     const a = view.area;
     if ((a.kind === "q" && qB.data && !quartiers.some((q) => q.id === a.id)) || (a.kind === "commune" && communeB.data && !communes.some((c) => c.id === a.id))) {
-      correct({ area: { kind: "paris" }, rank: "paris" });
+      correct({ area: { kind: "paris" }, rank: "paris", street: undefined });
     }
   }, [view.area, qB.data, communeB.data, quartiers, communes, correct]);
   const viewRef = useRef(view);
@@ -100,6 +102,14 @@ function ViewHost(props: DatasetProps) {
   }, [patch]);
   const selectArea = useCallback((a: Area, via: AreaVia) => select(a, via, !updatingRef.current), [select]);
   const selectAreaOnly = useCallback((a: Area, via: AreaVia) => select(a, via, false), [select]);
+  // A Street selects its Area. It does not go through areaChange, which would click a selected Area off to Paris.
+  const selectStreet = useCallback((s: Street) => {
+    const a = streetArea(s);
+    if (viewRef.current.street === s.name && JSON.stringify(viewRef.current.area) === JSON.stringify(a)) return;
+    track("select-area", { ...areaProps(a, namesRef.current), via: "street-search" });
+    patch({ area: a, rank: groupOfArea(a), street: s.name });
+  }, [patch]);
+  const clearStreet = useCallback(() => patch({ street: undefined }), [patch]);
   // The Selection a Visitor arrives with, once, when a link or bookmark carries settings. It waits for the Area's name.
   const firstView = useRef(view);
   const nameLoading = (firstView.current.area.kind === "q" && qB.isPending) || (firstView.current.area.kind === "commune" && communeB.isPending);
@@ -108,22 +118,31 @@ function ViewHost(props: DatasetProps) {
     openSent = true;
     if (viewQuery(firstView.current) !== "") track("open", openProps(firstView.current, names));
   }, [nameLoading, names]);
+  // A link to a Street that does not exist on its Area shows the Area, and the address bar drops the Street. The list
+  // of Streets loads only for a link with a Street. If it fails to load, the Street stays.
+  const streets = useListStreets({ query: { queryKey: getListStreetsQueryKey(), enabled: !!firstView.current.street } });
+  useEffect(() => {
+    const a = view.area, st = view.street;
+    if (!st || !streets.data) return;
+    const key = streetKey({ name: st, arrondissement: a.kind === "arr" ? a.arr : null, commune: a.kind === "commune" ? a.id : null });
+    if (!streets.data.items.some((s) => streetKey(s) === key)) correct({ street: undefined });
+  }, [view.area, view.street, streets.data, correct]);
   const requested = useMemo(() => ({ view, patch, selectArea, updating, failed }), [view, patch, selectArea, updating, failed]);
   const panelChoices = useMemo(() => ({ choices, setChoices }), [choices]);
   return (
     <RequestedView.Provider value={requested}>
       <PanelChoicesContext.Provider value={panelChoices}>
-        <DashboardView {...props} view={shown} requested={viewRef} patch={patch} selectArea={selectArea} selectAreaOnly={selectAreaOnly} movedTo={movedTo}
+        <DashboardView {...props} view={shown} requested={viewRef} patch={patch} selectArea={selectArea} selectAreaOnly={selectAreaOnly} selectStreet={selectStreet} clearStreet={clearStreet} movedTo={movedTo}
           quartiers={quartiers} communes={communes} />
       </PanelChoicesContext.Provider>
     </RequestedView.Provider>
   );
 }
 
-const DashboardView = memo(function DashboardView({ datasetFrom, datasetTo, releaseMonth, years, view, requested, patch, selectArea, selectAreaOnly, movedTo, quartiers, communes }: DatasetProps & {
-  view: ViewState; requested: { readonly current: ViewState }; quartiers: QMeta[]; communes: CommuneMeta[]; patch: Patch; selectArea: (a: Area, via: AreaVia) => void; selectAreaOnly: (a: Area, via: AreaVia) => void; movedTo: { from?: string; to?: string } | null;
+const DashboardView = memo(function DashboardView({ datasetFrom, datasetTo, releaseMonth, years, view, requested, patch, selectArea, selectAreaOnly, selectStreet, clearStreet, movedTo, quartiers, communes }: DatasetProps & {
+  view: ViewState; requested: { readonly current: ViewState }; quartiers: QMeta[]; communes: CommuneMeta[]; patch: Patch; selectArea: (a: Area, via: AreaVia) => void; selectAreaOnly: (a: Area, via: AreaVia) => void; selectStreet: (s: Street) => void; clearStreet: () => void; movedTo: { from?: string; to?: string } | null;
 }) {
-  const { ptype, area, from, to, mapMode, mapLevel, rank } = view;
+  const { ptype, area, from, to, mapMode, mapLevel, rank, street } = view;
   const { isDark, toggle: toggleTheme } = useTheme();
   const { lang, change: changeLang } = useLanguage();
   const [travel, setTravel] = useState<string | null>(null);
@@ -326,7 +345,7 @@ const DashboardView = memo(function DashboardView({ datasetFrom, datasetTo, rele
         </section>
 
         <SelectionBar chartView={chartView} datasetFrom={datasetFrom} datasetTo={datasetTo} years={years} isDark={isDark} quartiers={quartiers} communes={communes} qById={qById} arrNames={arrNames}
-          count={summary.data?.count} />
+          count={summary.data?.count} onSelectStreet={selectStreet} />
         {movedTo && ef === movedTo.from && et === movedTo.to && (
           <p className="mt-3 text-[14px] text-muted-foreground print:hidden" data-testid="period-moved-notice" role="status">
             {tx.page.moved(rangeLabel(ef, et))}
@@ -410,7 +429,7 @@ const DashboardView = memo(function DashboardView({ datasetFrom, datasetTo, rele
           </section>
 
           <section className="pt-6">
-            <Transactions selection={selection} scopeLabel={scopeLabel} areaName={areaName} scale={scale.color} areaColor={areaColor} isDark={isDark}
+            <Transactions selection={selection} street={street} onClearStreet={clearStreet} scopeLabel={scopeLabel} areaName={areaName} scale={scale.color} areaColor={areaColor} isDark={isDark}
               onSelectArea={selectFromSales}
               onSelectQuartierName={selectQuartierName} />
           </section>

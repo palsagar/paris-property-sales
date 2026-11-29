@@ -106,3 +106,11 @@ test("every query key equals the key of the panel's hook", () => {
   assert.ok(got.includes(hashKey(getListTransactionsQueryKey(transactionParams(view, DEFAULT, 0)))));
   assert.ok(got.includes(k("/sales/summary", { propertyType: "Maison", quartier: "7510501", from: "2022-01-01", to: "2022-06-30" })));
 });
+
+test("only the Sales list sends the Street", () => {
+  const v = { ...parseView("?arr=11&street=Rue+Oberkampf") };
+  assert.equal(transactionParams(v, DEFAULT, 0).street, "Rue Oberkampf");
+  assert.equal("street" in summaryParams(v), false);
+  // Without a Street the request is the one the server warms at startup.
+  assert.equal(transactionParams(parseView("?arr=11"), DEFAULT, 0).street, undefined);
+});

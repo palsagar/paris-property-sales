@@ -19,7 +19,7 @@ import type { Lang } from "./i18n/language";
 type AreaLevel = "paris" | "arrondissement" | "quartier" | "commune" | "department";
 export type AreaProps = { level: AreaLevel; area: string; code: string };
 /** The control a Visitor used to choose an Area. */
-export type AreaVia = "buttons" | "search" | "map" | "dot" | "ranking" | "heatmap" | "sales-list" | "back-link";
+export type AreaVia = "buttons" | "search" | "map" | "dot" | "ranking" | "heatmap" | "sales-list" | "back-link" | "street-search";
 type TypeName = "all" | "apartment" | "house";
 /** A Period as months (YYYY-MM). Both are left out for all the dates of the release. */
 type PeriodProps = { from?: string; to?: string };

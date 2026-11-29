@@ -1,5 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { PropertyTypeParameter, YearRange } from "@workspace/api-client-react";
+import type { PropertyTypeParameter, Street, YearRange } from "@workspace/api-client-react";
 import { CalendarDays, Loader2, MapPin, SlidersHorizontal, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
@@ -13,6 +13,7 @@ import { track, typeName } from "@/lib/analytics";
 import type { ViewState } from "@/lib/view-state";
 import { t } from "@/lib/i18n/messages";
 import { getLang } from "@/lib/i18n/language";
+import { streetName } from "@/lib/street";
 
 const types = (): [PropertyTypeParameter, string][] => (["all", "Appartement", "Maison"] as const).map((v) => [v, t().types[v]]);
 
@@ -42,19 +43,21 @@ export function periodLabel(from: string | undefined, to: string | undefined, da
  * requested view, so a choice shows at once, while the panels below keep the shown view until its data has loaded.
  * On a laptop, Area and Period open popovers. On a phone, one button opens a sheet with all three.
  */
-export const SelectionBar = memo(function SelectionBar({ chartView, datasetFrom, datasetTo, years, isDark, quartiers, communes, qById, arrNames, count }: {
+export const SelectionBar = memo(function SelectionBar({ chartView, datasetFrom, datasetTo, years, isDark, quartiers, communes, qById, arrNames, count, onSelectStreet }: {
   chartView: Pick<ViewState, "ptype" | "area">; datasetFrom: string; datasetTo: string; years: YearRange[]; isDark: boolean;
   quartiers: QMeta[]; communes: CommuneMeta[]; qById: Map<string, QMeta>; arrNames: Map<number, string>;
   /** Sales in the shown Selection, once loaded. */
   count?: number;
+  onSelectStreet: (s: Street) => void;
 }) {
   const { view, patch, selectArea, updating, failed } = useRequestedView();
-  const { ptype, area, from, to } = view;
+  const { ptype, area, from, to, street } = view;
   const [areaOpen, setAreaOpen] = useState(false);
   const [periodOpen, setPeriodOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const selArr = area.kind === "arr" ? area.arr : area.kind === "q" ? qById.get(area.id)?.arr : undefined;
-  const name = areaLabel(area, qById, communes);
+  const areaName = areaLabel(area, qById, communes);
+  const name = street ? `${areaName} · ${streetName(street)}` : areaName;
   const period = periodLabel(from, to, datasetFrom, datasetTo, years);
   const tx = t();
   const TYPES = types();
@@ -91,11 +94,13 @@ export const SelectionBar = memo(function SelectionBar({ chartView, datasetFrom,
       <div className="hidden md:flex flex-wrap items-center gap-x-3 gap-y-2 px-8 py-2.5">
         <Popover open={areaOpen} onOpenChange={setAreaOpen}>
           <PopoverTrigger asChild>
-            <FieldButton icon={<MapPin className="w-[18px] h-[18px]" />} label={tx.selection.area} value={name} className="w-[min(300px,32vw)]" data-testid="button-area" aria-haspopup="dialog" />
+            {/* With a Street, the button takes the room left on its line, up to the width of its value. */}
+            <FieldButton icon={<MapPin className="w-[18px] h-[18px]" />} label={tx.selection.area} value={name} title={name} data-testid="button-area" aria-haspopup="dialog"
+              className={street ? "grow basis-[min(300px,32vw)] min-w-[min(300px,32vw)] max-w-max" : "w-[min(300px,32vw)]"} />
           </PopoverTrigger>
           <PopoverContent align="start" sideOffset={8} className="w-[440px] p-4 rounded-lg data-[state=closed]:animate-none" aria-label={tx.selection.chooseArea}>
-            <AreaPicker quartiers={quartiers} communes={communes} arrNames={arrNames} area={area} selArr={selArr} autoFocus
-              onSelect={(a, via) => { selectArea(a, via); setAreaOpen(false); }} />
+            <AreaPicker quartiers={quartiers} communes={communes} arrNames={arrNames} area={area} selArr={selArr} street={street} autoFocus
+              onSelect={(a, via) => { selectArea(a, via); setAreaOpen(false); }} onSelectStreet={(s) => { onSelectStreet(s); setAreaOpen(false); }} />
           </PopoverContent>
         </Popover>
         <Segmented label={tx.selection.propertyType} testId="filter-type" value={ptype} onChange={setType} options={TYPES} className="h-[52px] items-center px-1" />
@@ -125,7 +130,8 @@ export const SelectionBar = memo(function SelectionBar({ chartView, datasetFrom,
             <button type="button" className="w-full min-h-14 flex items-center gap-3 pl-3.5 pr-2 py-1.5 rounded-lg border border-control bg-card text-left" data-testid="button-selection" aria-haspopup="dialog">
               <MapPin className="w-5 h-5 text-primary shrink-0" aria-hidden />
               <span className="flex flex-col min-w-0 flex-1 leading-snug">
-                <span className="text-[16px] font-semibold truncate">{name}</span>
+                <span className="text-[16px] font-semibold truncate">{areaName}</span>
+                {street && <span className="text-[14px] font-medium truncate">{streetName(street)}</span>}
                 <span className="text-[14px] text-muted-foreground truncate">{typeText} · {periodLabel(from, to, datasetFrom, datasetTo, years, true)}</span>
               </span>
               <span className="inline-flex items-center gap-1.5 h-11 px-2.5 rounded-lg bg-primary text-primary-foreground text-[14px] font-medium shrink-0">
@@ -142,7 +148,7 @@ export const SelectionBar = memo(function SelectionBar({ chartView, datasetFrom,
             <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-6 flex flex-col gap-7" data-vaul-no-drag>
               <fieldset className="flex flex-col gap-2">
                 <legend className="text-[13px] font-semibold tracking-wide text-muted-foreground mb-2">{tx.selection.areaLegend}</legend>
-                <AreaPicker quartiers={quartiers} communes={communes} arrNames={arrNames} area={area} selArr={selArr} onSelect={(a, via) => selectArea(a, via)} />
+                <AreaPicker quartiers={quartiers} communes={communes} arrNames={arrNames} area={area} selArr={selArr} street={street} onSelect={(a, via) => selectArea(a, via)} onSelectStreet={onSelectStreet} />
               </fieldset>
               <fieldset>
                 <legend className="text-[13px] font-semibold tracking-wide text-muted-foreground mb-2">{tx.selection.propertyLegend}</legend>

@@ -1,8 +1,8 @@
 import { memo, useCallback, useRef, useState } from "react";
 import { useListTransactions, getListTransactionsQueryKey, type ListTransactionsSortBy } from "@workspace/api-client-react";
-import { ArrowUp, ArrowDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowUp, ArrowDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ChartCard, ErrorState, outlineBtnCls } from "@/components/ui-bits";
+import { ChartCard, ErrorState, iconBtnCls, outlineBtnCls } from "@/components/ui-bits";
 import { eur, sqm, num, dateLabel, inArea } from "@/lib/fmt";
 import { keepInSameSelection, saleArea, type Area } from "@/lib/areas";
 import { summaryParams, transactionParams, TRANSACTIONS_PAGE as PAGE, type Selection } from "@/lib/selection-queries";
@@ -31,15 +31,15 @@ const columns = (): { key: string; label: string; sort?: ListTransactionsSortBy;
   ];
 };
 
-export const Transactions = memo(function Transactions({ selection: view, scopeLabel, areaName, scale, areaColor, onSelectArea, onSelectQuartierName, isDark }: {
-  selection: Selection; scopeLabel: string; areaName: string; scale: (v: number) => string; areaColor: (id: string) => string;
+export const Transactions = memo(function Transactions({ selection: view, street, onClearStreet, scopeLabel, areaName, scale, areaColor, onSelectArea, onSelectQuartierName, isDark }: {
+  selection: Selection; street?: string; onClearStreet: () => void; scopeLabel: string; areaName: string; scale: (v: number) => string; areaColor: (id: string) => string;
   onSelectArea: (a: Area) => void; onSelectQuartierName: (name: string) => void; isDark: boolean;
 }) {
   const { choices, setChoices } = usePanelChoices();
   const { sortBy, sortDir } = choices;
   const filters = summaryParams(view);
-  // The page belongs to one Selection and sort. A new one reads as the first page, so no request goes out for an old page.
-  const key = JSON.stringify([filters, sortBy, sortDir]);
+  // The page belongs to one Selection, Street and sort. A new one reads as the first page, so no request goes out for an old page.
+  const key = JSON.stringify([filters, street, sortBy, sortDir]);
   const [held, setHeld] = useState({ key, page: 0 });
   // Forget the page of an earlier Selection, so coming back to it starts on the first page too.
   if (held.key !== key) setHeld({ key, page: 0 });
@@ -50,8 +50,11 @@ export const Transactions = memo(function Transactions({ selection: view, scopeL
     track("sort-sales", { column: by, dir });
     setChoices((c) => ({ ...c, sortBy: by, sortDir: dir }));
   };
-  const p = transactionParams(view, choices, page * PAGE);
-  const tx = useListTransactions(p, { query: { queryKey: getListTransactionsQueryKey(p), placeholderData: keepInSameSelection(filters) } });
+  const p = transactionParams({ ...view, street }, choices, page * PAGE);
+  // A new page keeps the previous rows while it loads. A new Street does not: they are another Street's Sales.
+  const keep = keepInSameSelection(filters);
+  const tx = useListTransactions(p, { query: { queryKey: getListTransactionsQueryKey(p),
+    placeholderData: (previous, query) => ((query?.queryKey[1] as { street?: string } | undefined)?.street === street ? keep(previous, query) : undefined) } });
   const totalPages = tx.data ? Math.max(1, Math.ceil(tx.data.total / PAGE)) : 1;
   const sortKey = `${sortBy}-${sortDir}`;
   const sortTo = (key: string) => {
@@ -66,6 +69,12 @@ export const Transactions = memo(function Transactions({ selection: view, scopeL
   const cols = columns().filter((col) => col.key !== "area" || showArea);
   const pageLabel = tx.data && tx.data.total > 0 ? l.range(num(page * PAGE + 1), num(Math.min((page + 1) * PAGE, tx.data.total)), num(tx.data.total)) : "";
   const typeOf = (type: string) => (type === "Maison" ? l.house : l.apartment);
+  const clearStreet = (
+    <button type="button" onClick={onClearStreet} aria-label={l.clearStreet} title={l.clearStreet} data-testid="button-clear-street" className={`${iconBtnCls} print:hidden`}>
+      <X className="w-[18px] h-[18px]" aria-hidden />
+    </button>
+  );
+  const empty = street && tx.data?.total === 0 ? l.noneOnStreet(streetName(street)) : l.empty;
   const prevRef = useRef<HTMLButtonElement>(null), nextRef = useRef<HTMLButtonElement>(null);
   // Below about 1100 px the table is wider than its box. A fade on the right edge shows that it scrolls, until its end.
   const [more, setMore] = useState(false);
@@ -82,7 +91,8 @@ export const Transactions = memo(function Transactions({ selection: view, scopeL
 
   return (
     <ChartCard testId="transactions" title={l.title(inArea(areaName, view.area.kind))} isDark={isDark} loading={tx.isLoading} fetching={tx.isFetching}
-      desc={l.desc(tx.data ? t().sales(num(tx.data.total), tx.data.total) : "", scopeLabel)} csv={tx.data?.items} csvName="transactions.csv">
+      desc={l.desc(tx.data ? t().sales(num(tx.data.total), tx.data.total) : "", scopeLabel)} csv={tx.data?.items} csvName="transactions.csv"
+      lede={street && <span className="inline-flex items-center gap-1"><span data-testid="text-sales-street">{l.onStreet(streetName(street))}</span>{clearStreet}</span>}>
       {tx.isError ? <ErrorState onRetry={() => tx.refetch()} /> : (
         <>
           {/* Phone and tablet: one card per Sale, sorted from a menu. */}
@@ -110,7 +120,7 @@ export const Transactions = memo(function Transactions({ selection: view, scopeL
                     </p>
                     <p className="col-span-2 text-[14px] text-muted-foreground">{typeOf(t.type)} · {l.roomCount(t.rooms)} · {num(t.surface)} m²</p>
                   </li>
-                ); }) : <li className="py-10 text-center text-muted-foreground border-t">{l.empty}</li>}
+                ); }) : <li className="py-10 text-center text-muted-foreground border-t">{empty}</li>}
             </ul>
           </div>
           {/* Laptop: the table. */}
@@ -155,7 +165,7 @@ export const Transactions = memo(function Transactions({ selection: view, scopeL
                     </td>
                   </tr>
                 ); }) : (
-                  <tr><td colSpan={cols.length} className="px-3 py-12 text-center text-muted-foreground">{l.empty}</td></tr>
+                  <tr><td colSpan={cols.length} className="px-3 py-12 text-center text-muted-foreground">{empty}</td></tr>
                 )}
               </tbody>
             </table>

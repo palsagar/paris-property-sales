@@ -15,8 +15,8 @@ function leaves(o: Node, path = ""): [string, string, "string" | "function"][] {
   return Object.entries(o as Record<string, Node>).flatMap(([k, v]) => leaves(v, path ? `${path}.${k}` : k));
 }
 
-// The words that CONTEXT.md keeps the same in both languages, the switch labels and the author's name.
-const SAME = /^(DVF|Paris|2 arrondissement|Mutation|Arrondissement|Quartier|Commune|EN|FR|Sagar Pal|Language · Langue|)$/;
+// The words that CONTEXT.md keeps the same in both languages, the switch labels, the search box's example names and the author's name.
+const SAME = /^(DVF|Paris|2 arrondissement|Mutation|Arrondissement|Quartier|Commune|EN|FR|Sagar Pal|Language · Langue|11e, Odéon, rue Oberkampf…|)$/;
 
 test("French is complete", () => {
   const f = new Map(leaves(fr).map(([p, , k]) => [p, k]));

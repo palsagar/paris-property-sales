@@ -408,6 +408,8 @@ export const listTransactionsQueryQuartierRegExp = new RegExp('^[0-9]{7}$');
 export const listTransactionsQueryCommuneRegExp = new RegExp('^[0-9]{5}$');
 export const listTransactionsQueryFromRegExp = new RegExp('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
 export const listTransactionsQueryToRegExp = new RegExp('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+export const listTransactionsQueryStreetMax = 60;
+
 export const listTransactionsQuerySortByDefault = `date`;
 export const listTransactionsQuerySortDirDefault = `desc`;
 export const listTransactionsQueryLimitDefault = 25;
@@ -426,6 +428,7 @@ export const ListTransactionsQueryParams = zod.object({
   "commune": zod.coerce.string().regex(listTransactionsQueryCommuneRegExp).optional().describe('Restrict to one Commune, identified by its INSEE code (the id of the commune boundaries and area stats).'),
   "from": zod.coerce.string().regex(listTransactionsQueryFromRegExp).optional().describe('First day to include (YYYY-MM-DD). Defaults to the start of the data.'),
   "to": zod.coerce.string().regex(listTransactionsQueryToRegExp).optional().describe('Last day to include (YYYY-MM-DD). Defaults to the end of the data.'),
+  "street": zod.coerce.string().min(1).max(listTransactionsQueryStreetMax).optional().describe('Restrict to the Sales of one Street, by its name. A Street is named within an Area, so pair it with an Area parameter.'),
   "sortBy": zod.enum(['date', 'price', 'pricePerSqm', 'surface']).default(listTransactionsQuerySortByDefault),
   "sortDir": zod.enum(['asc', 'desc']).default(listTransactionsQuerySortDirDefault),
   "limit": zod.coerce.number().int().min(1).max(listTransactionsQueryLimitMax).default(listTransactionsQueryLimitDefault),
@@ -448,6 +451,19 @@ export const ListTransactionsResponse = zod.object({
   "pricePerSqm": zod.number(),
   "rooms": zod.number().int()
 }))
+})
+
+
+/**
+ * @summary Every Street with at least one Sale, busiest first
+ */
+export const ListStreetsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "name": zod.string(),
+  "arrondissement": zod.number().int().nullable(),
+  "commune": zod.string().nullable().describe('INSEE commune code, null in Paris'),
+  "sales": zod.number().int().describe('Count of the Sales on this Street in this Area')
+}).describe('One Street in one Area. Exactly one of arrondissement and commune is not null.'))
 })
 
 

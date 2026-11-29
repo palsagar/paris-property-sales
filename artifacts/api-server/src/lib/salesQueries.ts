@@ -18,6 +18,7 @@ export interface SaleFilter {
   quartier?: string;
   department?: string;
   commune?: string;
+  street?: string;
   from?: string;
   to?: string;
 }
@@ -62,6 +63,10 @@ export function saleWhere(
   if (f.commune !== undefined) {
     conditions.push("commune = $fCommune");
     params["fCommune"] = f.commune;
+  }
+  if (f.street !== undefined) {
+    conditions.push("street = $fStreet");
+    params["fStreet"] = f.street;
   }
   if (f.arrondissement === undefined && f.quartier === undefined && f.department === undefined && f.commune === undefined) {
     conditions.push(noArea);
@@ -413,4 +418,12 @@ export async function transactionPage(
     { ...where.params, tLimit: limit, tOffset: offset },
   );
   return { total: count!.total, items };
+}
+
+/** Every Street with at least one Sale, one row for each Area it lies in, the busiest first. */
+export async function streetList(db: SalesDb) {
+  return db.query<{ name: string; arr: number | null; commune: string | null; sales: number }>(
+    `SELECT street AS name, arr, commune, count(*)::INTEGER AS sales
+    FROM sales WHERE street <> '' GROUP BY street, arr, commune ORDER BY sales DESC, name`,
+  );
 }

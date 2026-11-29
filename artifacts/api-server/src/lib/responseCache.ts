@@ -50,6 +50,7 @@ const QUERY_SCHEMAS = new Map<string, ZodTypeAny>([
   ["/sales/by-commune", GetSalesByCommuneQueryParams],
   ["/sales/points", GetSalesPointsQueryParams],
   ["/sales/transactions", ListTransactionsQueryParams],
+  ["/streets", NO_QUERY],
   ["/geo/arrondissements", NO_QUERY],
   ["/geo/quartiers", NO_QUERY],
   ["/geo/communes", NO_QUERY],
