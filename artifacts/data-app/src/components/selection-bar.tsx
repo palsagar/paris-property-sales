@@ -13,6 +13,7 @@ import { track, typeName } from "@/lib/analytics";
 import type { ViewState } from "@/lib/view-state";
 import { t } from "@/lib/i18n/messages";
 import { getLang } from "@/lib/i18n/language";
+import { streetName } from "@/lib/street";
 
 const types = (): [PropertyTypeParameter, string][] => (["all", "Appartement", "Maison"] as const).map((v) => [v, t().types[v]]);
 
@@ -49,12 +50,13 @@ export const SelectionBar = memo(function SelectionBar({ chartView, datasetFrom,
   count?: number;
 }) {
   const { view, patch, selectArea, updating, failed } = useRequestedView();
-  const { ptype, area, from, to } = view;
+  const { ptype, area, from, to, street } = view;
   const [areaOpen, setAreaOpen] = useState(false);
   const [periodOpen, setPeriodOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const selArr = area.kind === "arr" ? area.arr : area.kind === "q" ? qById.get(area.id)?.arr : undefined;
-  const name = areaLabel(area, qById, communes);
+  const areaName = areaLabel(area, qById, communes);
+  const name = street ? `${areaName} · ${streetName(street)}` : areaName;
   const period = periodLabel(from, to, datasetFrom, datasetTo, years);
   const tx = t();
   const TYPES = types();
