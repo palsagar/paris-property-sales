@@ -64,10 +64,10 @@ export function groupOfArea(a: Area): RankGroup {
  * The view change of a click on an Area. A click on the selected Area clicks it off, back to Paris. A dot passes
  * `clickOff` false: it only selects, so a double-click on a dot does not undo the selection.
  */
-export function areaChange(current: Area, a: Area, clickOff = true): { area?: Area; rank?: RankGroup } {
+export function areaChange(current: Area, a: Area, clickOff = true): { area?: Area; rank?: RankGroup; street?: undefined } {
   const same = JSON.stringify(a) === JSON.stringify(current);
   if (same && !clickOff) return {};
-  return { area: same ? { kind: "paris" } : a, rank: groupOfArea(a) };
+  return { area: same ? { kind: "paris" } : a, rank: groupOfArea(a), street: undefined };
 }
 
 /** The Area of one Sale: its Arrondissement in Paris, its Commune elsewhere. */

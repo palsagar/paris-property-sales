@@ -10,6 +10,8 @@ export interface ViewState {
   ptype: PropertyTypeParameter;
   area: Area;
   rank: RankGroup;
+  /** The canonical name of a Street, as the data holds it. Valid only with an Arrondissement or a Commune. */
+  street?: string;
   from?: string;
   to?: string;
   mapMode: MapMode;
@@ -40,16 +42,19 @@ export function parseView(search: string): ViewState {
   const ml = sp.get("level");
   const g = sp.get("gran");
   const r = sp.get("rank");
+  const st = sp.get("street");
   const area: Area =
     q && /^\d{7}$/.test(q) ? { kind: "q", id: q }
     : commune && /^\d{5}$/.test(commune) ? { kind: "commune", id: commune }
     : dept === "92" || dept === "93" || dept === "94" ? { kind: "department", id: dept as DepartmentId }
     : Number.isInteger(arr) && arr >= 1 && arr <= 20 ? { kind: "arr", arr }
     : { kind: "paris" };
+  const street = st && st.length <= 60 && (area.kind === "arr" || area.kind === "commune") ? st : undefined;
   return {
     ptype: t === "Appartement" || t === "Maison" ? t : "all",
     area,
     rank: r && RANKS.includes(r) ? (r as RankGroup) : groupOfArea(area),
+    street,
     from: isDate(from) ? from : undefined,
     to: isDate(to) ? to : undefined,
     mapMode: mm === "change" || mm === "dots" ? mm : "level",
@@ -66,6 +71,7 @@ export function viewQuery(s: ViewState): string {
   if (s.area.kind === "q") sp.set("q", s.area.id);
   if (s.area.kind === "department") sp.set("dept", s.area.id);
   if (s.area.kind === "commune") sp.set("commune", s.area.id);
+  if (s.street) sp.set("street", s.street);
   if (s.rank !== groupOfArea(s.area)) sp.set("rank", s.rank);
   if (s.from) sp.set("from", s.from);
   if (s.to) sp.set("to", s.to);
@@ -76,12 +82,12 @@ export function viewQuery(s: ViewState): string {
 }
 
 /**
- * How a change of view reaches the browser history. A new Area adds an entry, so the Back button (and the back
+ * How a change of view reaches the browser history. A new Area or a new Street adds an entry, so the Back button (and the back
  * gesture on a phone) returns to the Area before. Every other change replaces the entry, so dragging the dates or
  * flipping a panel setting does not fill the history.
  */
-export function historyMode(prev: Pick<ViewState, "area">, next: Pick<ViewState, "area">): "push" | "replace" {
-  return JSON.stringify(prev.area) === JSON.stringify(next.area) ? "replace" : "push";
+export function historyMode(prev: Pick<ViewState, "area" | "street">, next: Pick<ViewState, "area" | "street">): "push" | "replace" {
+  return JSON.stringify(prev.area) === JSON.stringify(next.area) && prev.street === next.street ? "replace" : "push";
 }
 
 /**
