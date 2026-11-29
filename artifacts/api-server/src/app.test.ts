@@ -229,3 +229,22 @@ describe("page", () => {
     assert.equal(await res.text(), "console.log(1)");
   });
 });
+
+describe("edge cache header", () => {
+  const edge = { CLOUDFLARE_ZONE_ID: "0123456789abcdef0123456789abcdef", CLOUDFLARE_API_TOKEN: "t", SITE_URL: "https://example.fr" };
+
+  test("a 200 states one day for Cloudflare, and an error states nothing", async () => {
+    const base = await start(edge);
+    assert.equal((await fetch(`${base}/api/ip`)).headers.get("cloudflare-cdn-cache-control"), "max-age=86400");
+    for (const path of ["/api/slow", "/api/none"]) {
+      const res = await fetch(`${base}${path}`);
+      assert.notEqual(res.status, 200);
+      assert.equal(res.headers.get("cloudflare-cdn-cache-control"), null);
+    }
+  });
+
+  test("without the Cloudflare variables no answer has the header", async () => {
+    const base = await start();
+    assert.equal((await fetch(`${base}/api/ip`)).headers.get("cloudflare-cdn-cache-control"), null);
+  });
+});

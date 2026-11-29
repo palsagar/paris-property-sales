@@ -32,7 +32,16 @@ export function createApp(router: Router, env: NodeJS.ProcessEnv = process.env):
     // A browser must use the declared type and never guess one, for example run a JSON answer as a script.
     res.set("X-Content-Type-Options", "nosniff");
     // Cloudflare alone reads this header, and only on the paths its cache rules name. Browsers keep following Cache-Control.
-    if (edge.header) res.set("Cloudflare-CDN-Cache-Control", edge.header);
+    // It goes on a 200 only, set when the headers are written: Cloudflare must never keep an error, a rate limit
+    // answer or a redirect for a day.
+    if (edge.header) {
+      const writeHead = res.writeHead;
+      res.writeHead = function (this: express.Response, ...args: unknown[]) {
+        const status = typeof args[0] === "number" ? args[0] : res.statusCode;
+        if (status === 200) res.setHeader("Cloudflare-CDN-Cache-Control", edge.header);
+        return (writeHead as (...a: unknown[]) => express.Response).apply(this, args);
+      } as typeof res.writeHead;
+    }
     next();
   });
 
