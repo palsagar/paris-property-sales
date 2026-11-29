@@ -27,7 +27,7 @@ One long page: the Selection bar stays pinned, the key figures answer first, the
 - The data changes only with a DVF release, about twice a year.
 - A median needs at least 5 Sales. Below that the site says "Too few sales".
 - Search engines stay blocked, as the DVF reuse conditions require (`docs/adr/0006-public-site-limits.md`).
-- Each Selection change costs at most 200 ms of work on a mid-range machine. The `latency` test measures it.
+- Each Selection change costs at most 200 ms of work on a mid-range machine. A keystroke in the search box costs at most 50 ms and sends no request. The `latency` test measures both.
 - Every visible text exists in English and in French (`src/lib/i18n`). The terms are in `CONTEXT.md`.
 
 ## Brand Commitments

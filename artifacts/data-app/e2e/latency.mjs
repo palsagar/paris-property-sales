@@ -14,6 +14,8 @@ const DIST = process.env.DIST;
 const MIME = { ".js": "text/javascript", ".mjs": "text/javascript", ".woff2": "font/woff2", ".css": "text/css", ".html": "text/html", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json" };
 const TILE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const LIMIT_MS = 200;
+// A keystroke in the Area picker's search box, which also searches the Streets in the browser.
+const KEY_LIMIT_MS = 50;
 const only = process.argv.slice(2);
 const results = [];
 let failed = false;
@@ -237,6 +239,65 @@ const sections = {
       }, { check: false });
       await measure(p, `time slider release at ${frac}`, () => p.page.mouse.up());
     }
+    await p.ctx.close();
+  },
+
+  /**
+   * The Street search, at a 2x CPU slowdown: each keystroke costs at most 50 ms and sends no request, and a chosen
+   * Street selects its Arrondissement and narrows the Sales list.
+   */
+  async streets() {
+    const p = await openPage("/");
+    const { page, net } = p;
+    const cdp = await p.ctx.newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 2 });
+    await settle(net);
+    const box = '[data-testid="input-area-search"]';
+    const oberkampf = '[data-testid="option-street-11:Rue Oberkampf"]';
+
+    // The list of Streets downloads when the picker first opens. The index is ready when a typed text finds a Street.
+    const list = page.waitForResponse((r) => r.url().includes("/api/streets"));
+    await reveal(page, "input-area-search");
+    await list;
+    await page.fill(box, "oberk");
+    const ready = await page.waitForSelector(oberkampf, { timeout: 5000 }).then(() => true, () => false);
+    check("streets: the index is ready within 5 s of the list", ready);
+    await page.fill(box, "");
+
+    // Each keystroke on its own. "12 rue du fbg st a" was the slowest search in Node.
+    let requests = 0;
+    const countApi = (r) => { if (r.url().includes("/api/")) requests++; };
+    page.on("request", countApi);
+    for (const text of ["oberkmpf", "rue victor hugo", "12 av jean jaures", "12 rue du fbg st antoine"]) {
+      await page.fill(box, "");
+      for (let i = 0; i < text.length; i++) {
+        await measure(p, `key "${text.slice(0, i + 1)}"`, () => page.keyboard.type(text[i]), { limit: KEY_LIMIT_MS });
+      }
+    }
+    page.off("request", countApi);
+    check("streets: no request while typing", requests === 0, { requests });
+
+    // The Enter that chooses the Street is a Selection change, measured as in the steps section.
+    await search(p, "oberkmpf");
+    const shown = await page.locator(oberkampf).isVisible();
+    check("streets: a typing mistake still finds Rue Oberkampf", shown);
+    await page.evaluate(() => { window.__countBlanks = true; });
+    await measure(p, "street Rue Oberkampf", () => page.keyboard.press("Enter"));
+    const url = page.url();
+    const cells = await page.evaluate(() => ({
+      table: [...document.querySelectorAll('[data-testid^="row-tx-"] td:nth-child(2)')].map((td) => td.textContent),
+      list: [...document.querySelectorAll('[data-testid="list-sales"] [data-testid^="card-tx-"] > p:first-child')].map((el) => el.textContent),
+    }));
+    const others = [...cells.table, ...cells.list].filter((c) => c !== "Rue Oberkampf");
+    check("streets: the Street selects its Arrondissement and is in the URL",
+      url.includes("street=Rue+Oberkampf") && new URL(url).searchParams.get("arr") === "11", { url: new URL(url).search });
+    check("streets: the Sales list names the Street and shows only its Sales",
+      await page.locator('[data-testid="text-sales-street"]').isVisible() && cells.table.length > 0 && cells.list.length > 0 && others.length === 0,
+      { rows: cells.table.length, cards: cells.list.length, others: others.slice(0, 3) });
+
+    await click(page, "filter-arr-12");
+    await settle(net);
+    check("streets: a change of Area removes the Street", !new URL(page.url()).searchParams.has("street"), { url: new URL(page.url()).search });
     await p.ctx.close();
   },
 
@@ -755,6 +816,11 @@ const sections = {
       await p.page.waitForSelector('[data-testid="area-picker"]');
       let found = await frenchSweep(p.page, "area-picker");
       if (found.length) left["area picker"] = found;
+      // The typed results, the Streets included.
+      await p.page.fill('[data-testid="input-area-search"]', "oberk");
+      const streetShown = await p.page.waitForSelector('[data-testid="option-street-11:Rue Oberkampf"]', { timeout: 5000 }).then(() => true, () => false);
+      found = [...(streetShown ? [] : ["no Street shown"]), ...(await frenchSweep(p.page, "area-picker"))];
+      if (found.length) left["area picker, typed"] = found;
       await p.page.keyboard.press("Escape");
       await click(p.page, "button-period");
       await p.page.waitForSelector('[data-testid="time-control"]');
@@ -932,6 +998,17 @@ const sections = {
     all.push(...found);
     check("analytics: the search box sends the Area chosen, not the text typed",
       found.length === 1 && found[0][0] === "select-area" && found[0][1].via === "search" && found[0][1].level === "quartier" && !JSON.stringify(found).includes(typed), { got: found });
+    // A Street: the event names its Area, never the Street nor the text typed.
+    const typedStreet = "oberk";
+    const street = await sent(p, async () => {
+      await search(p, typedStreet);
+      await p.page.click('[data-testid="option-street-11:Rue Oberkampf"]', { timeout: 5000 });
+    });
+    all.push(...street);
+    const allText = JSON.stringify(await events(p.page)).toLowerCase();
+    check("analytics: a Street sends one select-area event with its Arrondissement, and no event holds the Street or the text typed",
+      street.length === 1 && street[0][0] === "select-area" && street[0][1].via === "street-search" && street[0][1].level === "arrondissement"
+        && !allText.includes(typedStreet) && !allText.includes("oberkampf"), { got: street });
     all.push(...(await events(p.page)).filter(([n]) => n === "pageview"));
     await p.ctx.close();
 
