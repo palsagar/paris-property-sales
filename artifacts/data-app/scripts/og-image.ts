@@ -20,8 +20,10 @@ const HOST = new URL(process.env.SITE_URL ?? "https://parism2.gpuphysics.dev").h
 const MAX_BYTES = 300 * 1024;
 
 const W = 1200, H = 630;
-// The light theme of the site (src/index.css).
-const BG = "#f6f3ee", INK = "#151e32", ACCENT = "#952336", NO_DATA = "#d9d2c4";
+// The light theme of the site (src/index.css, DESIGN.md): the page, the text, the muted text and an Area with no median.
+const BG = "#f4f6f8", INK = "#1b222c", MUTED = "#5b6470", NO_DATA = "#d5d9de";
+// The site's own font, read from its package, so the image needs no font server.
+const FONT = path.join(here, "../node_modules/@fontsource-variable/public-sans/files/public-sans-latin-wght-normal.woff2");
 
 type Stat = { id: string; group?: string; arrondissement?: number | null; medianPricePerSqm: number | null };
 type Ring = [number, number][];
@@ -35,6 +37,7 @@ const getStats = async (route: string): Promise<Stat[]> => {
 };
 const readFeatures = async (file: string): Promise<Feature[]> => JSON.parse(await readFile(path.join(BOUNDARIES, file), "utf8")).features;
 
+const font = (await readFile(FONT)).toString("base64");
 const [arrStats, communeStats, arrs, communes] = await Promise.all([
   getStats("by-arrondissement"), getStats("by-commune"), readFeatures("arrondissements.geojson"), readFeatures("communes.geojson"),
 ]);
@@ -64,21 +67,19 @@ const svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http
   .map(({ f, colour }) => `<path d="${pathOf(f)}" fill="${colour}" stroke="${BG}" stroke-width="0.8" stroke-linejoin="round"/>`).join("")}</svg>`;
 
 const html = `<!doctype html><html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=IBM+Plex+Sans:wght@400;500&display=block" rel="stylesheet">
 <style>
-  body { margin: 0; width: ${W}px; height: ${H}px; background: ${BG}; color: ${INK}; position: relative; overflow: hidden; font-family: "IBM Plex Sans", sans-serif; }
+  @font-face { font-family: "Public Sans"; font-weight: 100 900; src: url(data:font/woff2;base64,${font}) format("woff2"); }
+  body { margin: 0; width: ${W}px; height: ${H}px; background: ${BG}; color: ${INK}; position: relative; overflow: hidden; font-family: "Public Sans", sans-serif; }
   .map { position: absolute; inset: 0; }
-  .text { position: absolute; left: 64px; top: 0; bottom: 0; width: 596px; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
-  .rule { width: 72px; height: 6px; background: ${ACCENT}; }
-  h1, h2 { font-family: "Fraunces", serif; font-weight: 700; margin: 0; line-height: 1.08; }
-  h1 { font-size: 56px; }
-  h2 { font-size: 36px; color: ${ACCENT}; }
+  .text { position: absolute; left: 64px; top: 0; bottom: 0; width: 596px; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+  h1, h2 { font-weight: 650; letter-spacing: -0.012em; margin: 0; line-height: 1.1; }
+  h1 { font-size: 54px; }
+  h2 { font-size: 34px; color: ${MUTED}; }
   p { margin: 0; font-size: 23px; line-height: 1.35; }
-  .host { position: absolute; left: 64px; bottom: 40px; font-size: 21px; font-weight: 500; opacity: 0.7; }
+  .host { position: absolute; left: 64px; bottom: 40px; font-size: 21px; font-weight: 500; color: ${MUTED}; }
 </style></head><body>
 <div class="map">${svg}</div>
 <div class="text">
-  <div class="rule"></div>
   <h1>Ventes immobilières à Paris et alentours</h1>
   <h2>Paris &amp; Suburbs Property Sales</h2>
   <p>Prix au m² et évolution, par quartier et commune.<br>Price per m² and its change, by quartier and commune.</p>
