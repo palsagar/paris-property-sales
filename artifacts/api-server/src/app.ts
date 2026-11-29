@@ -10,6 +10,7 @@ import { TRUSTED_PROXIES, visitorIp } from "./lib/visitorIp";
 import { logger } from "./lib/logger";
 import { loadPage, umamiTag } from "./lib/umami";
 import { previewTags, siteUrl } from "./lib/pageMeta";
+import { edgeCache } from "./lib/edgeCache";
 
 /** Builds the server around the API routes. The routes are passed in so that tests can build it without the Sales file. */
 export function createApp(router: Router, env: NodeJS.ProcessEnv = process.env): Express {
@@ -17,6 +18,9 @@ export function createApp(router: Router, env: NodeJS.ProcessEnv = process.env):
   app.set("trust proxy", TRUSTED_PROXIES);
   // The response does not need to name the framework.
   app.disable("x-powered-by");
+  const site = siteUrl(env);
+  const edge = edgeCache(env, site.url ? new URL(site.url).host : "");
+  app.locals["edgeCache"] = edge;
 
   // The DVF reuse conditions forbid indexing by search engines (docs/adr/0006-public-site-limits.md). robots.txt lets
   // preview bots read the page, so this header and the robots meta tag do the blocking, on every response.
@@ -27,6 +31,8 @@ export function createApp(router: Router, env: NodeJS.ProcessEnv = process.env):
     res.set("X-Frame-Options", "DENY");
     // A browser must use the declared type and never guess one, for example run a JSON answer as a script.
     res.set("X-Content-Type-Options", "nosniff");
+    // Cloudflare alone reads this header, and only on the paths its cache rules name. Browsers keep following Cache-Control.
+    if (edge.header) res.set("Cloudflare-CDN-Cache-Control", edge.header);
     next();
   });
 
@@ -64,7 +70,6 @@ export function createApp(router: Router, env: NodeJS.ProcessEnv = process.env):
     // when SITE_URL is set (lib/pageMeta.ts).
     const umami = umamiTag(env);
     if (umami.warning) logger.warn(umami.warning);
-    const site = siteUrl(env);
     if (site.warning) logger.warn(site.warning);
     const { page, error } = loadPage(path.join(root, "index.html"), umami.tag + previewTags(site.url));
     if (error) logger.error(error);

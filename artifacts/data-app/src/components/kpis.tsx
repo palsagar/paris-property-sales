@@ -10,7 +10,9 @@ import { t } from "@/lib/i18n/messages";
 /** "20 k – 3.0 M EUR": the unit once, so the range fits a card. */
 const priceRange = (min: number, max: number) => keep(`${eurShort(min).replace(/ EUR$/, "")} – ${eurShort(max)}`);
 
-const cardCls = "rounded-xl border bg-card min-w-0";
+// The key figures share one band: cells on one surface, parted by hairlines. They are not separate cards.
+const cardCls = "bg-card min-w-0";
+const bandCls = "flex flex-wrap gap-px rounded-lg border bg-border overflow-hidden";
 
 /**
  * One of the four small cards. From 1280 px the five cards share one row: the smaller bases leave room for the
@@ -21,7 +23,7 @@ function Small({ label, value, sub, testId, note, wide = false }: { label: strin
   return (
     <article className={`${cardCls} ${wide ? "flex-[1_1_200px] xl:flex-[1_1_256px]" : "flex-[1_1_200px] xl:flex-[1_1_190px]"} p-4 sm:p-5 flex flex-col gap-1.5`} data-testid={`card-kpi-${testId}`}>
       <h3 className="text-[14px] font-medium text-muted-foreground leading-snug">{label}</h3>
-      <p className={`font-display font-bold text-[22px] xl:text-[26px] leading-tight ${wide ? "whitespace-nowrap" : ""} ${isTooFew ? "text-muted-foreground" : "text-primary"}`} data-testid={`text-kpi-${testId}`}>{keep(value)}</p>
+      <p className={`font-display font-num text-[20px] leading-tight ${wide ? "whitespace-nowrap" : ""} ${isTooFew ? "text-muted-foreground" : ""}`} data-testid={`text-kpi-${testId}`}>{keep(value)}</p>
       <div className="text-[13px] sm:text-[14px] text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1">{sub}</div>
       {note && <p className="text-[13px] text-muted-foreground" data-testid={`text-house-share-${testId}`}>{note}</p>}
     </article>
@@ -65,8 +67,8 @@ export const Kpis = memo(function Kpis({ s, paris, ptype, loading, fetching, err
   const k = t().kpis;
   if (loading || !s) {
     return (
-      <div className="flex flex-wrap gap-3 sm:gap-4" aria-busy="true" data-testid="kpis">
-        {error ? <p className="text-[15px] text-muted-foreground">{k.notLoaded}</p> : Array.from({ length: 5 }, (_, i) => (
+      <div className={error ? "" : bandCls} aria-busy="true" data-testid="kpis">
+        {error ? <p className="text-[14px] text-muted-foreground">{k.notLoaded}</p> : Array.from({ length: 5 }, (_, i) => (
           <div key={i} className={`${cardCls} ${i === 0 ? "flex-[2_1_360px]" : "flex-[1_1_200px]"} p-5`}><Skeleton className="h-3 w-24 mb-3" /><Skeleton className="h-8 w-32 mb-2" /><Skeleton className="h-3 w-20" /></div>
         ))}
       </div>
@@ -80,11 +82,11 @@ export const Kpis = memo(function Kpis({ s, paris, ptype, loading, fetching, err
   );
   return (
     <div className={`flex flex-col gap-2 transition-opacity ${fetching ? "opacity-70" : ""}`} data-testid="kpis">
-      <div className="flex flex-wrap gap-3 sm:gap-4">
+      <div className={bandCls}>
         <article className={`${cardCls} flex-[2_1_360px] xl:flex-[2_1_320px] p-4 sm:px-6 sm:py-5 flex flex-col gap-2.5`} data-testid="card-kpi-2">
           <h3 className="text-[14px] font-medium text-muted-foreground">{k.medianSqm}</h3>
-          <p className={`font-display font-bold text-[40px] sm:text-[48px] leading-none ${s.medianPricePerSqm == null ? "text-muted-foreground text-[28px] sm:text-[32px]" : "text-primary"}`} data-testid="text-kpi-2">
-            {s.medianPricePerSqm == null ? tooFew() : <>{num(s.medianPricePerSqm)} <span className="text-[18px] sm:text-[22px]">EUR/m²</span></>}
+          <p className={`font-display font-num text-[30px] sm:text-[36px] leading-none ${s.medianPricePerSqm == null ? "text-muted-foreground text-[24px] sm:text-[24px]" : ""}`} data-testid="text-kpi-2">
+            {s.medianPricePerSqm == null ? tooFew() : <>{num(s.medianPricePerSqm)} <span className="text-[16px] font-medium text-muted-foreground">EUR/m²</span></>}
           </p>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-muted-foreground" data-testid="chip-change-2">
             {changeTip(s.startMedianPricePerSqm, s.endMedianPricePerSqm, sqm, s.changePct)}

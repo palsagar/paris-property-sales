@@ -1,6 +1,6 @@
 import { forwardRef, useId, useMemo, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { CSVLink } from "react-csv";
-import { ChevronDown, Download } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronDown, Download } from "lucide-react";
 import { Card, CardContent, CardHeader, CardDescription } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import type { StepScale } from "@/lib/colour-scale";
@@ -46,8 +46,8 @@ export function useChartColors(isDark: boolean) {
 export const outlineBtnCls = "inline-flex items-center justify-center gap-2 h-10 px-3.5 rounded-lg border border-control bg-card text-[14px] font-medium text-foreground whitespace-nowrap hover:bg-sunken transition-colors disabled:opacity-45 disabled:cursor-not-allowed";
 /** Ghost icon button: CSV, print, theme, zoom. Always give it an aria-label. */
 export const iconBtnCls = "inline-flex items-center justify-center w-10 h-10 shrink-0 rounded-lg text-foreground hover:bg-sunken transition-colors disabled:opacity-45";
-/** Bordeaux fill: only the one primary action of a sheet. */
-export const primaryBtnCls = "inline-flex items-center justify-center gap-2 h-12 px-4 rounded-[10px] bg-primary text-primary-foreground text-[16px] font-semibold hover:opacity-95 transition-opacity";
+/** Accent fill: only the one primary action of a sheet. */
+export const primaryBtnCls = "inline-flex items-center justify-center gap-2 h-12 px-4 rounded-lg bg-primary text-primary-foreground text-[16px] font-semibold hover:opacity-95 transition-opacity";
 /** Kept for older call sites: the ghost style. */
 export const btnCls = "text-foreground hover:bg-sunken transition-colors";
 
@@ -63,7 +63,7 @@ export function TipBox({ title, rows, note }: { title: ReactNode; rows: [string,
           <span className="ml-auto font-medium font-num">{v}</span>
         </div>
       ))}
-      {note && <div className="mt-1.5 text-[12px] text-primary">{note}</div>}
+      {note && <div className="mt-1.5 text-[12px] text-muted-foreground">{note}</div>}
     </div>
   );
 }
@@ -94,11 +94,11 @@ export function ChartCard({ title, desc, lede, csv, csvName, loading, fetching =
 }) {
   const H = level === 2 ? "h2" : "h3";
   return (
-    <Card className={`shadcn-card min-w-0 ${className}`} data-testid={`card-${testId}`}>
+    <Card className={`shadcn-card min-w-0 rounded-lg shadow-none ${className}`} data-testid={`card-${testId}`}>
       <CardHeader className="px-4 sm:px-5 pt-4 pb-3 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 max-w-[70ch]">
-            <H className="text-[18px] sm:text-[19px] leading-snug font-display font-semibold flex items-baseline gap-2">{title}<FetchDot on={fetching && !loading} /></H>
+            <H className="text-[18px] sm:text-[18px] leading-snug font-display flex items-baseline gap-2">{title}<FetchDot on={fetching && !loading} /></H>
             {desc && <CardDescription className="text-[14px] mt-0.5 leading-relaxed">{desc}</CardDescription>}
             {lede && <p className="text-[16px] mt-1.5 leading-snug text-foreground">{lede}</p>}
           </div>
@@ -116,7 +116,7 @@ export function ChartCard({ title, desc, lede, csv, csvName, loading, fetching =
 
 export function ErrorState({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="h-full min-h-[200px] flex flex-col items-center justify-center gap-3 text-[15px] text-muted-foreground text-center px-4" role="alert">
+    <div className="h-full min-h-[200px] flex flex-col items-center justify-center gap-3 text-[14px] text-muted-foreground text-center px-4" role="alert">
       <p>{t().ui.notLoaded}</p>
       <button onClick={onRetry} className={outlineBtnCls} data-testid="button-retry">{t().ui.tryAgain}</button>
     </div>
@@ -132,10 +132,10 @@ export function Segmented<T extends string>({ value, options, onChange, testId, 
   value: T; options: [T, string][]; onChange: (v: T) => void; testId: string; label?: string; stretch?: boolean; tall?: boolean; className?: string;
 }) {
   return (
-    <div className={`${stretch ? "flex" : "inline-flex"} gap-0.5 rounded-[10px] bg-sunken p-[3px] print:hidden ${className}`} role="group" aria-label={label}>
+    <div className={`${stretch ? "flex" : "inline-flex"} gap-0.5 rounded-lg bg-sunken p-[3px] print:hidden ${className}`} role="group" aria-label={label}>
       {options.map(([v, l]) => (
         <button key={v} type="button" onClick={() => onChange(v)} data-testid={`${testId}-${v}`} aria-pressed={value === v}
-          className={`${stretch ? "flex-1 min-w-0" : ""} ${tall ? "h-11 text-[15px]" : "h-[34px] text-[14px]"} px-3 rounded-[7px] font-medium whitespace-nowrap transition-colors ${value === v ? "bg-foreground text-background" : "text-foreground hover:bg-foreground/[0.06]"}`}>{l}</button>
+          className={`${stretch ? "flex-1 min-w-0" : ""} ${tall ? "h-11 text-[14px]" : "h-[34px] text-[14px]"} px-3 rounded-md font-medium whitespace-nowrap transition-colors ${value === v ? "bg-card text-foreground shadow-[0_0_0_1px_var(--control-border)] font-semibold" : "text-muted-foreground hover:text-foreground"}`}>{l}</button>
       ))}
     </div>
   );
@@ -150,7 +150,7 @@ export const FieldButton = forwardRef<HTMLButtonElement, Omit<ButtonHTMLAttribut
         <span className="text-primary shrink-0" aria-hidden>{icon}</span>
         <span className="flex flex-col min-w-0 leading-tight">
           <span className="text-[12px] text-muted-foreground">{label}</span>
-          <span className="text-[15px] font-semibold truncate">{value}</span>
+          <span className="text-[14px] font-semibold truncate">{value}</span>
         </span>
         <ChevronDown className="w-4 h-4 ml-auto shrink-0" aria-hidden />
       </button>
@@ -166,7 +166,7 @@ export function SwitchField({ checked, onCheckedChange, label, disabled, testId,
   return (
     <span className={`inline-flex items-center gap-2 min-h-10 print:hidden ${disabled ? "opacity-45" : ""} ${className}`}>
       <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} data-testid={testId}
-        className="no-tap tap-area data-[state=checked]:bg-foreground data-[state=unchecked]:bg-control/50" />
+        className="no-tap tap-area data-[state=checked]:bg-primary data-[state=unchecked]:bg-control/50" />
       <label htmlFor={id} className="text-[14px] cursor-pointer select-none">{label}</label>
     </span>
   );
@@ -215,7 +215,7 @@ export function DeltaChip({ value, size = "sm" }: { value: number | null | undef
   const cls = up ? "bg-rise-bg text-rise" : down ? "bg-fall-bg text-fall" : "bg-sunken text-muted-foreground";
   return (
     <span className={`inline-flex items-center gap-1 rounded font-num font-medium whitespace-nowrap ${size === "xs" ? "text-[12px] h-5 px-1.5" : "text-[13px] h-6 px-2"} ${cls}`}>
-      {(up || down) && <span aria-hidden>{up ? "▲" : "▼"}</span>}
+      {up ? <ArrowUpRight className="w-3.5 h-3.5 -ml-0.5" aria-hidden /> : down ? <ArrowDownRight className="w-3.5 h-3.5 -ml-0.5" aria-hidden /> : null}
       {pct(value)}
     </span>
   );

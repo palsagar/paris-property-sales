@@ -54,7 +54,7 @@ function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
         <button
           type="button"
           onClick={resetError}
-          className="mt-5 inline-flex items-center justify-center h-11 px-5 rounded-lg bg-foreground text-background text-[15px] font-medium hover:opacity-90"
+          className="mt-5 inline-flex items-center justify-center h-11 px-5 rounded-lg bg-primary text-primary-foreground text-[14px] font-medium hover:opacity-90"
         >
           {t().errors.tryAgain}
         </button>

@@ -1,3 +1,4 @@
+import { Star } from "lucide-react";
 import { track } from "@/lib/analytics";
 import { t } from "@/lib/i18n/messages";
 
@@ -14,7 +15,7 @@ export function AuthorLinks() {
       {" · "}
       <a href="https://github.com/palsagar/paris-property-sales" target="_blank" rel="noopener noreferrer" className={linkCls} data-testid="link-author-github"
         onClick={() => track("author-link", { target: "github" })}>
-        <span aria-hidden>★ </span><span className="md:hidden print:hidden">{a.starShort}</span><span className="hidden md:inline print:inline">{a.star}</span>
+        <Star className="inline w-3 h-3 mr-1 -mt-0.5" aria-hidden /><span className="md:hidden print:hidden">{a.starShort}</span><span className="hidden md:inline print:inline">{a.star}</span>
       </a>
     </p>
   );

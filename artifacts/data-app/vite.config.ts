@@ -1,7 +1,7 @@
 import path from 'path';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 
 import runtimeErrorOverlay from '@replit/vite-plugin-runtime-error-modal';
 
@@ -27,12 +27,29 @@ if (!basePath) {
   );
 }
 
+/**
+ * The map library loads in its own file (map-panel.tsx). This starts its download with the page, beside the main
+ * script, so the map does not wait for the main script to run first.
+ */
+const preloadMap = (): Plugin => ({
+  name: 'preload-map',
+  transformIndexHtml(_html, ctx) {
+    const files = Object.keys(ctx.bundle ?? {}).filter((f) => /assets\/sales-map-.*\.(js|css)$/.test(f));
+    return files.map((f) => ({
+      tag: 'link',
+      attrs: f.endsWith('.js') ? { rel: 'modulepreload', crossorigin: true, href: basePath + f } : { rel: 'preload', as: 'style', href: basePath + f },
+      injectTo: 'head' as const,
+    }));
+  },
+});
+
 export default defineConfig({
   base: basePath,
   plugins: [
     react(),
     tailwindcss(),
     runtimeErrorOverlay(),
+    preloadMap(),
     ...(process.env.NODE_ENV !== 'production' &&
     process.env.REPL_ID !== undefined
       ? [

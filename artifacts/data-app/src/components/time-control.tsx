@@ -11,8 +11,8 @@ import { periodProps, track } from "@/lib/analytics";
 import { t as texts } from "@/lib/i18n/messages";
 
 const pillCls = (on: boolean, tall: boolean) =>
-  `inline-flex items-center ${tall ? "h-11 px-3.5 text-[15px]" : "h-9 px-3 text-[14px]"} rounded-full border font-medium whitespace-nowrap transition-colors ${on ? "bg-foreground text-background border-foreground" : "bg-card border-border hover:bg-sunken"}`;
-const selectCls = "h-10 w-full rounded-lg border border-control bg-background px-2.5 text-[15px] disabled:opacity-50";
+  `inline-flex items-center ${tall ? "h-11 px-3.5 text-[14px]" : "h-9 px-3 text-[14px]"} rounded-full border font-medium whitespace-nowrap transition-colors ${on ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border hover:bg-sunken"}`;
+const selectCls = "h-10 w-full rounded-lg border border-control bg-background px-2.5 text-[14px] disabled:opacity-50";
 
 /**
  * A Brush handle: Recharts' own 12 px bar with its two grip lines. On a touch screen an invisible band of 16 px on each

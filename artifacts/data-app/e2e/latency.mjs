@@ -11,7 +11,8 @@ import { extname, join } from "node:path";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const DIST = process.env.DIST;
-const MIME = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json" };
+const MIME = { ".js": "text/javascript", ".mjs": "text/javascript", ".woff2": "font/woff2", ".css": "text/css", ".html": "text/html", ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json" };
+const TILE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const LIMIT_MS = 200;
 const only = process.argv.slice(2);
 const results = [];
@@ -26,7 +27,9 @@ const browser = await chromium.launch({ channel: "chrome", headless: true });
 async function openPage(path = "/", { umami = false, viewport = { width: 1440, height: 900 }, locale = "en-GB" } = {}) {
   const ctx = await browser.newContext({ viewport, locale, reducedMotion: process.env.MOTION ? "no-preference" : "reduce" });
   const page = await ctx.newPage();
-  await page.route(/arcgisonline|fonts\.(googleapis|gstatic)/, (r) => r.abort());
+  // The test never calls Esri: each base map tile is answered here with a 1 px image. A blocked tile would make the map
+  // handle an error for each one, which a Visitor with a working connection never pays for.
+  await page.route(/arcgisonline/, (r) => r.fulfill({ body: TILE, contentType: "image/png" }));
   if (DIST) {
     await page.route((u) => u.origin === new URL(BASE).origin && !u.pathname.startsWith("/api"), async (r) => {
       const u = new URL(r.request().url());
@@ -121,7 +124,13 @@ async function reveal(page, id) {
   await page.click(`[data-testid="${opener}"]`);
   await el.waitFor({ state: "visible" });
 }
-const click = async (page, id) => { await reveal(page, id); await page.click(`[data-testid="${id}"]`); };
+// A choice of Area closes the Area popover on a laptop. The click waits for that, so the next `reveal` never finds
+// the tiles of a popover that is still closing. On a phone the sheet stays open, so there is no wait.
+const click = async (page, id) => {
+  await reveal(page, id);
+  await page.click(`[data-testid="${id}"]`);
+  if (/^filter-(arr|dept)-/.test(id) && await page.locator('[data-testid="button-area"]').isVisible()) await page.locator(`[data-testid="${id}"]`).waitFor({ state: "hidden" });
+};
 
 /**
  * The English words left on a French page, inside the element with the given test id, or in the whole body for "body".
@@ -368,7 +377,9 @@ const sections = {
       let seen = 0;
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       const page = await ctx.newPage();
-      await page.route(/arcgisonline|fonts\.(googleapis|gstatic)/, (r) => r.abort());
+      // The test never calls Esri: each base map tile is answered here with a 1 px image. A blocked tile would make the map
+  // handle an error for each one, which a Visitor with a working connection never pays for.
+  await page.route(/arcgisonline/, (r) => r.fulfill({ body: TILE, contentType: "image/png" }));
       page.on("response", (r) => {
         if (!r.url().includes("/api/")) return;
         seen++;
@@ -527,7 +538,7 @@ const sections = {
       ({ page, net } = p);
       await settle(net);
       if (viewport.width < 768) { await click(page, "compare-tab-map"); await settle(net); }
-      const mapSel = '[data-testid="card-map"] .leaflet-container';
+      const mapSel = '[data-testid="card-map"] .maplibregl-map';
       // The map's top goes 2 px below the top of the stuck bar, so the bar's middle lies over the map.
       await page.evaluate((sel) => {
         const bar = document.querySelector('[data-testid="selection-bar"]');
@@ -548,12 +559,11 @@ const sections = {
       await p.ctx.close();
     }
 
-    // Ctrl + wheel zoom: a trackpad pinch sends many small events, which add up; a mouse notch gives one level.
+    // Wheel zoom: a page scroll that carries the map under a still pointer keeps scrolling the page; once the pointer
+    // has moved over the map, the wheel zooms the map and the page stays where it is.
     p = await openPage("/");
     ({ page, net } = p);
     await settle(net);
-    await page.locator('[data-testid="card-map"] .leaflet-container').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(300);
     // The zoom level from the DOM: the distance between two Arrondissement labels doubles at each level.
     const spread = () => page.evaluate(() => {
       const pts = [...document.querySelectorAll(".map-label")].map((l) => { const r = l.getBoundingClientRect(); return [l.textContent, r.x + r.width / 2, r.y + r.height / 2]; });
@@ -564,40 +574,25 @@ const sections = {
       const d = (s, i, j) => Math.hypot(s[keys[i]][0] - s[keys[j]][0], s[keys[i]][1] - s[keys[j]][1]);
       return keys.length < 2 ? null : Math.log2(d(b, 0, keys.length - 1) / d(a, 0, keys.length - 1));
     };
-    // deltaMode 0 is pixels, 1 is lines (a Firefox mouse notch) and 2 is pages.
-    const ctrlWheel = (deltaY, count, gapMs, deltaMode = 0) => page.evaluate(async ([deltaY, count, gapMs, deltaMode]) => {
-      const el = document.querySelector('[data-testid="card-map"] .leaflet-container');
-      const r = el.getBoundingClientRect();
-      for (let i = 0; i < count; i++) {
-        el.dispatchEvent(new WheelEvent("wheel", { deltaY, deltaMode, ctrlKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true }));
-        await new Promise((res) => setTimeout(res, gapMs));
-      }
-    }, [deltaY, count, gapMs, deltaMode]);
     let s0 = await spread();
-    await ctrlWheel(-3, 20, 10);
+    await page.mouse.move(500, 600);
+    for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 60); await page.waitForTimeout(30); }
     await page.waitForTimeout(400);
-    const pinch = levels(s0, await spread());
-    check("pinch zoom: 20 small Ctrl + wheel events zoom in by at most 1 level", pinch !== null && pinch <= 1.05, { levels: pinch && Math.round(pinch * 100) / 100 });
-    // A fresh map, since the pinch above may have reached the maximum zoom.
-    await page.reload({ waitUntil: "networkidle" });
-    await page.locator('[data-testid="card-map"] .leaflet-container').scrollIntoViewIfNeeded();
+    const passed = levels(s0, await spread());
+    const scrolled = await page.evaluate(() => window.scrollY);
+    check("wheel zoom: a page scroll over the map scrolls the page and does not zoom the map", scrolled > 600 && passed !== null && Math.abs(passed) < 0.01, { scrolled, levels: passed });
+    await page.locator('[data-testid="card-map"] .maplibregl-map').scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);
+    const zb = await page.locator('[data-testid="card-map"] .maplibregl-map').boundingBox();
+    await page.mouse.move(zb.x + zb.width / 2, zb.y + zb.height / 2);
+    await page.mouse.move(zb.x + zb.width / 2 + 4, zb.y + zb.height / 2 + 4);
     s0 = await spread();
-    await ctrlWheel(-100, 1, 0);
-    await page.waitForTimeout(400);
-    const notch = levels(s0, await spread());
-    check("pinch zoom: one Ctrl + wheel notch zooms in by 1 level", notch !== null && Math.abs(notch - 1) < 0.05, { levels: notch && Math.round(notch * 100) / 100 });
-    // A notch in lines (Firefox: 3 lines) and in pages (1 page) also gives one level.
-    for (const [label, deltaY, deltaMode] of [["3 lines", -3, 1], ["1 page", -1, 2]]) {
-      await page.reload({ waitUntil: "networkidle" });
-      await page.locator('[data-testid="card-map"] .leaflet-container').scrollIntoViewIfNeeded();
-      await page.waitForTimeout(300);
-      s0 = await spread();
-      await ctrlWheel(deltaY, 1, 0, deltaMode);
-      await page.waitForTimeout(400);
-      const lv = levels(s0, await spread());
-      check(`pinch zoom: one Ctrl + wheel notch of ${label} zooms in by 1 level`, lv !== null && Math.abs(lv - 1) < 0.05, { levels: lv && Math.round(lv * 100) / 100 });
-    }
+    const y0 = await page.evaluate(() => window.scrollY);
+    for (let i = 0; i < 20; i++) { await page.mouse.wheel(0, -12); await page.waitForTimeout(16); }
+    await page.waitForTimeout(700);
+    const zoomed = levels(s0, await spread());
+    const moved = (await page.evaluate(() => window.scrollY)) - y0;
+    check("wheel zoom: after the pointer moved over the map, the wheel zooms the map and the page stays", zoomed !== null && zoomed > 0.3 && moved === 0, { levels: zoomed && Math.round(zoomed * 100) / 100, moved });
     await p.ctx.close();
 
     // In print, the ranking shows every row: its scroll box has no height cap, even at a desktop width.
@@ -698,7 +693,9 @@ const sections = {
     {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "fr-FR" });
       const page = await ctx.newPage();
-      await page.route(/arcgisonline|fonts\.(googleapis|gstatic)/, (r) => r.abort());
+      // The test never calls Esri: each base map tile is answered here with a 1 px image. A blocked tile would make the map
+  // handle an error for each one, which a Visitor with a working connection never pays for.
+  await page.route(/arcgisonline/, (r) => r.fulfill({ body: TILE, contentType: "image/png" }));
       if (DIST) await page.route((u) => u.origin === new URL(BASE).origin && !u.pathname.startsWith("/api"), async (r) => {
         const u = new URL(r.request().url());
         const f = extname(u.pathname) ? u.pathname.slice(1) : "index.html";
@@ -804,17 +801,17 @@ const sections = {
       const bad = (t) => !t || ENGLISH.test(t) || /&#39;|&amp;|</.test(t);
       p = await openPage("/", { locale: "fr-FR" });
       await settle(p.net);
-      const mapBox = await p.page.locator('[data-testid="card-map"] .leaflet-container').boundingBox();
-      await p.page.locator('[data-testid="card-map"] .leaflet-container').scrollIntoViewIfNeeded();
-      const box = await p.page.locator('[data-testid="card-map"] .leaflet-container').boundingBox();
+      const mapBox = await p.page.locator('[data-testid="card-map"] .maplibregl-map').boundingBox();
+      await p.page.locator('[data-testid="card-map"] .maplibregl-map').scrollIntoViewIfNeeded();
+      const box = await p.page.locator('[data-testid="card-map"] .maplibregl-map').boundingBox();
       await p.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await p.page.waitForTimeout(400);
-      const areaTip = await p.page.evaluate(() => [...document.querySelectorAll(".leaflet-tooltip:not(.map-label)")].map((t) => t.innerText).join("\n"));
+      const areaTip = await p.page.evaluate(() => [...document.querySelectorAll('[data-testid="map-readout"]')].map((t) => t.innerText).join("\n"));
       await p.ctx.close();
       p = await openPage("/?arr=6&map=dots", { locale: "fr-FR" });
       await settle(p.net);
       const dot = await findDot(p.page, /vendu|ventes près d'ici/);
-      const dotTip = dot ? await p.page.evaluate(() => [...document.querySelectorAll(".leaflet-tooltip:not(.map-label)")].map((t) => t.innerText).join("\n")) : "";
+      const dotTip = dot ? await p.page.evaluate(() => [...document.querySelectorAll('[data-testid="map-readout"]')].map((t) => t.innerText).join("\n")) : "";
       await p.ctx.close();
       check("french-tooltips: the map's tooltips are French and show no HTML code", !!mapBox && !bad(areaTip) && !!dot && !bad(dotTip), { areaTip, dotTip });
     }
@@ -1012,22 +1009,22 @@ const sections = {
 };
 
 /**
- * The position of a dot on the map: it hovers a grid of points from the centre outwards until a dot's tooltip shows.
- * A boundary's tooltip lingers for its fade, so each point waits before it reads the tooltip. Its text is never printed.
+ * The position of a dot on the map: it hovers a grid of points from the centre outwards until the map readout shows a dot.
+ * Its text is never printed.
  */
 async function findDot(page, text = /sold on|sales near here/) {
   // The key figures now come before the map, so the map starts below the fold: bring it into view first.
-  await page.locator('[data-testid="card-map"] .leaflet-container').scrollIntoViewIfNeeded();
+  await page.locator('[data-testid="card-map"] .maplibregl-map').scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
-  const box = await page.locator('[data-testid="card-map"] .leaflet-container').boundingBox();
+  const box = await page.locator('[data-testid="card-map"] .maplibregl-map').boundingBox();
   const points = [];
   for (let i = 1; i < 12; i++) for (let j = 1; j < 8; j++) points.push({ x: box.x + (box.width * i) / 12, y: box.y + (box.height * j) / 8 });
   const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
   points.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy));
   for (const pt of points) {
     await page.mouse.move(pt.x, pt.y);
-    await page.waitForTimeout(300);
-    const onDot = await page.evaluate((src) => [...document.querySelectorAll(".leaflet-tooltip")].some((t) => new RegExp(src).test(t.textContent)), text.source);
+    await page.waitForTimeout(60);
+    const onDot = await page.evaluate((src) => [...document.querySelectorAll('[data-testid="map-readout"]')].some((t) => new RegExp(src).test(t.textContent)), text.source);
     if (onDot) return pt;
   }
   return null;

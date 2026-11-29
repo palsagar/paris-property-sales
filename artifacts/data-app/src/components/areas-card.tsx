@@ -40,7 +40,7 @@ export const AreasCard = memo(function AreasCard({ rank, onRank, stats, trend, h
         <span className="relative inline-flex">
           <select id={groupId} value={rank} data-testid="rank-switch"
             onChange={(e) => onRank(e.target.value as RankGroup)}
-            className="appearance-none h-10 pl-3 pr-9 rounded-lg border border-control bg-card text-[15px] font-medium">
+            className="appearance-none h-10 pl-3 pr-9 rounded-lg border border-control bg-card text-[14px] font-medium">
             {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
           <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" aria-hidden />

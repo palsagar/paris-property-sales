@@ -263,7 +263,6 @@ export const en = {
     ending: "4 quarters ending here",
     forPeriod: "Median for the Period",
     reset: "Back to range average",
-    zoomHint: (key: string) => `Hold ${key} and scroll to zoom the map`,
     touchHint: "Use two fingers to move the map",
     tiles: "Tiles &copy; Esri",
     zoomIn: "Zoom in",

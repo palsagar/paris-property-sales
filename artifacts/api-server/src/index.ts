@@ -2,6 +2,7 @@ import { createApp } from "./app";
 import router from "./routes";
 import { logger } from "./lib/logger";
 import { prewarm } from "./lib/prewarm";
+import type { EdgeCache } from "./lib/edgeCache";
 
 const app = createApp(router);
 
@@ -27,4 +28,5 @@ app.listen(port, (err) => {
 
   logger.info({ port }, "Server listening");
   void prewarm(port);
+  (app.locals["edgeCache"] as EdgeCache).purgeAtStart(logger);
 });

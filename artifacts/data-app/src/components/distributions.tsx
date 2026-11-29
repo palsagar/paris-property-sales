@@ -111,9 +111,9 @@ export const RoomsChart = memo(function RoomsChart({ filters, isDark }: { filter
     <ChartCard testId="rooms" level={3} title={d.roomsTitle} desc={d.roomsDesc} isDark={isDark} className="flex-[1_1_360px]"
       loading={rooms.isLoading} fetching={rooms.isFetching} csv={rooms.data} csvName="sales-by-rooms.csv">
       {rooms.isLoading ? <Skeleton className="w-full h-[260px]" /> : rooms.isError ? <ErrorState onRetry={() => rooms.refetch()} /> : !rows.some((r) => r.medianPricePerSqm != null) ? (
-        <div className="flex items-center justify-center text-muted-foreground text-[15px] h-[200px]">{tooFew()}</div>
+        <div className="flex items-center justify-center text-muted-foreground text-[14px] h-[200px]">{tooFew()}</div>
       ) : (
-        <table className="w-full border-collapse text-[14px] sm:text-[15px]" data-testid="table-rooms">
+        <table className="w-full border-collapse text-[14px] sm:text-[14px]" data-testid="table-rooms">
           <thead>
             <tr className="text-left text-[12px] text-muted-foreground">
               <th scope="col" className="font-medium pb-2 pr-2">{d.roomsCol}</th>
