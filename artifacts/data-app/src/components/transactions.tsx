@@ -74,9 +74,7 @@ export const Transactions = memo(function Transactions({ selection: view, street
       <X className="w-[18px] h-[18px]" aria-hidden />
     </button>
   );
-  const empty = street && tx.data?.total === 0
-    ? <span className="inline-flex flex-wrap items-center justify-center gap-x-2">{l.noneOnStreet(streetName(street))}{clearStreet}</span>
-    : l.empty;
+  const empty = street && tx.data?.total === 0 ? l.noneOnStreet(streetName(street)) : l.empty;
   const prevRef = useRef<HTMLButtonElement>(null), nextRef = useRef<HTMLButtonElement>(null);
   // Below about 1100 px the table is wider than its box. A fade on the right edge shows that it scrolls, until its end.
   const [more, setMore] = useState(false);

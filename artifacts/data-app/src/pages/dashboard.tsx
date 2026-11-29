@@ -84,7 +84,7 @@ function ViewHost(props: DatasetProps) {
   useEffect(() => {
     const a = view.area;
     if ((a.kind === "q" && qB.data && !quartiers.some((q) => q.id === a.id)) || (a.kind === "commune" && communeB.data && !communes.some((c) => c.id === a.id))) {
-      correct({ area: { kind: "paris" }, rank: "paris" });
+      correct({ area: { kind: "paris" }, rank: "paris", street: undefined });
     }
   }, [view.area, qB.data, communeB.data, quartiers, communes, correct]);
   const viewRef = useRef(view);

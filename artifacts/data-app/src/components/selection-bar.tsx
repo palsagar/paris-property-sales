@@ -93,7 +93,9 @@ export const SelectionBar = memo(function SelectionBar({ chartView, datasetFrom,
       <div className="hidden md:flex flex-wrap items-center gap-x-3 gap-y-2 px-8 py-2.5">
         <Popover open={areaOpen} onOpenChange={setAreaOpen}>
           <PopoverTrigger asChild>
-            <FieldButton icon={<MapPin className="w-[18px] h-[18px]" />} label={tx.selection.area} value={name} className="w-[min(300px,32vw)]" data-testid="button-area" aria-haspopup="dialog" />
+            {/* With a Street, the button takes the room left on its line, up to the width of its value. */}
+            <FieldButton icon={<MapPin className="w-[18px] h-[18px]" />} label={tx.selection.area} value={name} title={name} data-testid="button-area" aria-haspopup="dialog"
+              className={street ? "grow basis-[min(300px,32vw)] min-w-[min(300px,32vw)] max-w-max" : "w-[min(300px,32vw)]"} />
           </PopoverTrigger>
           <PopoverContent align="start" sideOffset={8} className="w-[440px] p-4 rounded-lg data-[state=closed]:animate-none" aria-label={tx.selection.chooseArea}>
             <AreaPicker quartiers={quartiers} communes={communes} arrNames={arrNames} area={area} selArr={selArr} autoFocus
@@ -127,7 +129,8 @@ export const SelectionBar = memo(function SelectionBar({ chartView, datasetFrom,
             <button type="button" className="w-full min-h-14 flex items-center gap-3 pl-3.5 pr-2 py-1.5 rounded-lg border border-control bg-card text-left" data-testid="button-selection" aria-haspopup="dialog">
               <MapPin className="w-5 h-5 text-primary shrink-0" aria-hidden />
               <span className="flex flex-col min-w-0 flex-1 leading-snug">
-                <span className="text-[16px] font-semibold truncate">{name}</span>
+                <span className="text-[16px] font-semibold truncate">{areaName}</span>
+                {street && <span className="text-[14px] font-medium truncate">{streetName(street)}</span>}
                 <span className="text-[14px] text-muted-foreground truncate">{typeText} · {periodLabel(from, to, datasetFrom, datasetTo, years, true)}</span>
               </span>
               <span className="inline-flex items-center gap-1.5 h-11 px-2.5 rounded-lg bg-primary text-primary-foreground text-[14px] font-medium shrink-0">
