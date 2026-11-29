@@ -1,5 +1,7 @@
 # Design brief: Paris & Suburbs Property Sales
 
+> The look described here (serif headings, paper background, bordeaux accent, Leaflet map with tooltips) was replaced. `DESIGN.md` at the root of the repository describes the current design system, and the map now shows its figures in a fixed readout and zooms with the wheel. The page structure and the behaviours in sections 2, 3 and 12 still apply.
+
 This brief describes how the dashboard works and looks after the redesign of November 2026 (branch `ui-redesign`, guide `docs/paris-sales-redesign-TRANSPLANT.md`), so that a designer can propose further changes to its UI and UX. Section 11 lists the rough spots that are still open. Section 12 lists what any redesign must keep.
 
 ## 1. What the site is

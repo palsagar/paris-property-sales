@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, memo, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   useGetSalesByQuartier, getGetSalesByQuartierQueryKey, useGetAreaTrend, getGetAreaTrendQueryKey,
   useGetSalesPoints, getGetSalesPointsQueryKey,
@@ -7,7 +7,6 @@ import {
 import { Play, Pause, RotateCcw } from "lucide-react";
 import { escapeHtml } from "@/lib/escape";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SalesMap } from "@/components/sales-map";
 import { ChartCard, ErrorState, GradientLegend, Segmented, StepLegend, outlineBtnCls } from "@/components/ui-bits";
 import { eur, sqm, num, arrLabel, pct, kShort, makeDivScale, rangeLabel, tooFew, houseShareLabel, houseShareWarning, bucketLabel } from "@/lib/fmt";
 import { groupDots, type SaleDot } from "@/lib/dots";
@@ -17,6 +16,9 @@ import { pointParams, quartierStatParams, quartierTrendParams } from "@/lib/sele
 import type { MapLevel, MapMode } from "@/lib/view-state";
 import { track } from "@/lib/analytics";
 import { t } from "@/lib/i18n/messages";
+
+// MapLibre is the largest library of the page, so it loads in its own file, beside the data.
+const SalesMap = lazy(() => import("@/components/sales-map"));
 
 export const MapPanel = memo(function MapPanel(props: {
   isDark: boolean; ptype: PropertyTypeParameter; from?: string; to?: string; datasetFrom: string; datasetTo: string;
@@ -93,7 +95,7 @@ export const MapPanel = memo(function MapPanel(props: {
   const shareLines = (share: number | null | undefined) => {
     if (ptype !== "all") return "";
     const label = houseShareLabel(share), warning = houseShareWarning(share);
-    return (label ? `<div>${label}</div>` : "") + (warning ? `<div class="pt-sub" style="white-space:normal;width:250px">${warning}</div>` : "");
+    return (label ? `<div>${label}</div>` : "") + (warning ? `<div class="pt-sub">${warning}</div>` : "");
   };
   const mt = t().map;
   const tooltipFor = (id: string, p: MapFeature) => {
@@ -107,7 +109,7 @@ export const MapPanel = memo(function MapPanel(props: {
     }
     const s = statById.get(id);
     if (!s) return head + `<div>${mt.noSales}</div>`;
-    return head + `<div class="pt-sub" style="margin-top:4px">${rangeLabel(ef, et)}</div>` + (s.medianPricePerSqm != null ? `<div>${mt.median(sqm(s.medianPricePerSqm))}</div>` : `<div>${tooFew()}</div>`) + shareLines(s.houseShare) +
+    return head + `<div class="pt-sub">${rangeLabel(ef, et)}</div>` + (s.medianPricePerSqm != null ? `<div>${mt.median(sqm(s.medianPricePerSqm))}</div>` : `<div>${tooFew()}</div>`) + shareLines(s.houseShare) +
       (s.medianPrice != null ? `<div>${mt.medianPrice(eur(s.medianPrice))}</div>` : "") + `<div>${t().sales(num(s.count), s.count)}</div>` +
       `<div>${mt.changeOver(s.changePct != null ? pct(s.changePct) : mt.notShown)}</div>` +
       (s.startMedianPricePerSqm != null && s.endMedianPricePerSqm != null ? `<div class="pt-sub">${mt.fromTo(num(s.startMedianPricePerSqm), num(s.endMedianPricePerSqm))}</div>` : "");
@@ -152,22 +154,18 @@ export const MapPanel = memo(function MapPanel(props: {
         <Segmented label={mt.shows} testId="map-mode" value={mode} onChange={setMode} options={[["level", mt.level], ["change", mt.change], ["dots", mt.dots]]} />
         {mode !== "dots" && <Segmented label={mt.detail} testId="map-level" value={level} onChange={setLevel} options={[["arr", "Arrondissements"], ["quartier", "Quartiers"]]} />}
       </>}>
-      {/* isolate: Leaflet's z-indexes (400 to 1000) stay inside the map, so the sticky Selection bar stays on top of it. */}
+      {/* isolate: the map's own layers stay inside it, so the sticky Selection bar stays on top of it. */}
       <div className="relative isolate h-[360px] md:h-[clamp(380px,calc(100dvh-320px),560px)] rounded-lg overflow-hidden border">
         {props.statsError ? <ErrorState onRetry={props.retryStats} /> : (
-          <SalesMap level={mode === "dots" ? "arr" : level} bounds={bounds} isDark={isDark} fillFor={fillFor} tooltipFor={tooltipFor}
-            stateOf={(p) => featureState(p, area, selArr)} styleKey={styleKey}
-            onSelect={props.onSelect} outlineOnly={mode === "dots"} labels={mode !== "dots" && level === "arr"}
-            dots={mode === "dots" ? dots ?? [] : undefined} pointScale={scale.color} dotName={dotName} onSelectDot={selectDot} focusFeature={focusFeature}
-            focusWide={area.kind === "commune"} outline={area.kind === "q" && (level === "arr" || mode === "dots") ? focusFeature : null} />
+          <Suspense fallback={null}>
+            <SalesMap level={mode === "dots" ? "arr" : level} bounds={bounds} isDark={isDark} fillFor={fillFor} tooltipFor={tooltipFor}
+              stateOf={(p) => featureState(p, area, selArr)} styleKey={styleKey}
+              onSelect={props.onSelect} outlineOnly={mode === "dots"} labels={mode !== "dots" && level === "arr"}
+              dots={mode === "dots" ? dots ?? [] : undefined} pointScale={scale.color} dotName={dotName} onSelectDot={selectDot} focusFeature={focusFeature}
+              focusWide={area.kind === "commune"} outline={area.kind === "q" && (level === "arr" || mode === "dots") ? focusFeature : null} />
+          </Suspense>
         )}
-        {loading && <div className="absolute inset-0 z-[450] bg-background/40 flex items-center justify-center pointer-events-none"><Skeleton className="w-48 h-5" /></div>}
-        {mode === "dots" && items && total > items.length && (
-          // Right of Leaflet's zoom buttons (10 px from the edge, 34 px wide, 44 px on a touch screen), so they do not cover its first words.
-          <div className="absolute left-[54px] pointer-coarse:left-[64px] right-3 top-3 z-[400] w-fit rounded-lg bg-card border px-3 py-2 text-[13px] max-w-[260px] shadow-md" data-testid="text-dots-cap">
-            {mt.cap(num(items.length), num(total))}
-          </div>
-        )}
+        {loading && <div className="absolute inset-0 z-20 bg-background/40 flex items-center justify-center pointer-events-none"><Skeleton className="w-48 h-5" /></div>}
       </div>
       {/* The legend sits under the map, not on it: the map keeps its area and the thresholds can be read at 12 px. */}
       <div className="mt-3">
@@ -177,23 +175,25 @@ export const MapPanel = memo(function MapPanel(props: {
           <StepLegend title={<>{mt.levelLegend}<span className="font-semibold text-foreground">{travelLabel ? mt.fourQuarters(travelLabel) : mode === "dots" ? mt.perDot : rangeLabel(ef, et)}</span>{mt.ninth}</>}
             scale={scale} fmt={(n) => kShort(n, 1)} />
         )}
-        {mode === "dots" && items && total <= items.length && <div className="text-[13px] mt-1 text-muted-foreground font-num">{mt.plotted(num(total))}</div>}
+        {mode === "dots" && items && (total > items.length
+          ? <p className="text-[13px] mt-1 text-muted-foreground font-num" data-testid="text-dots-cap">{mt.cap(num(items.length), num(total))}</p>
+          : <p className="text-[13px] mt-1 text-muted-foreground font-num">{mt.plotted(num(total))}</p>)}
       </div>
       {mode === "level" && (
         <div className="mt-3 pt-3 border-t flex flex-wrap sm:flex-nowrap items-center gap-3 print:hidden" data-testid="time-travel">
           <button onClick={() => { if (!playing) track("time-travel", { via: "play" }); if (!playing && (!travelOn || travel === periods[periods.length - 1])) setTravel(periods[0]); setPlaying((p) => !p); }}
             disabled={periods.length < 2} data-testid="button-play" aria-label={playing ? "Pause" : mt.play}
-            className="h-10 w-10 shrink-0 rounded-full bg-foreground text-background flex items-center justify-center transition-transform active:scale-95 disabled:opacity-40">
+            className="h-10 w-10 shrink-0 rounded-lg bg-primary text-primary-foreground flex items-center justify-center transition-transform active:scale-95 disabled:opacity-40">
             {playing ? <Pause className="w-4 h-4" aria-hidden /> : <Play className="w-4 h-4 ml-0.5" aria-hidden />}
           </button>
           <div className="flex-1 min-w-[160px]">
             <input type="range" min={0} max={Math.max(0, periods.length - 1)} value={travelOn ? periods.indexOf(travel!) : periods.length - 1}
               onChange={(e) => { travelMoved.current = true; setPlaying(false); setTravel(periods[Number(e.target.value)]); }}
-              onPointerUp={endTravelMove} onKeyUp={endTravelMove} className="w-full h-6 accent-[hsl(var(--primary))]" data-testid="slider-travel" aria-label={mt.slider} />
+              onPointerUp={endTravelMove} onKeyUp={endTravelMove} className="w-full h-6 accent-primary" data-testid="slider-travel" aria-label={mt.slider} />
             <div className="flex justify-between text-[12px] text-muted-foreground font-num"><span>{labels.get(periods[0] ?? "")}</span><span>{labels.get(periods[periods.length - 1] ?? "")}</span></div>
           </div>
           <div className="sm:w-[132px] sm:text-right" aria-live="polite">
-            <div className="font-num font-medium text-[15px] leading-tight">{travelLabel ?? mt.whole}</div>
+            <div className="font-num font-medium text-[14px] leading-tight">{travelLabel ?? mt.whole}</div>
             <div className="text-[13px] text-muted-foreground">{travelLabel ? mt.ending : mt.forPeriod}</div>
           </div>
           <button onClick={() => { setPlaying(false); setTravel(null); }} disabled={!travelOn} data-testid="button-travel-reset"

@@ -278,7 +278,6 @@ export const fr: Messages = {
     ending: "4 trimestres jusqu'ici",
     forPeriod: "Médiane de la période",
     reset: "Retour à la moyenne de la période",
-    zoomHint: (key: string) => `Maintenez ${key} et faites défiler pour zoomer`,
     touchHint: "Utilisez deux doigts pour déplacer la carte",
     tiles: "Fond de carte &copy; Esri",
     zoomIn: "Zoomer",

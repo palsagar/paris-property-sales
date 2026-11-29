@@ -39,6 +39,7 @@ The container serves the dashboard at `/` and the API at `/api`. It works on x64
 ## Documentation
 
 - [`docs/architecture.md`](docs/architecture.md) explains how the site works, how to deploy it with Coolify, and what remains to do before a public launch.
+- [`DESIGN.md`](DESIGN.md) describes the design system, and [`PRODUCT.md`](PRODUCT.md) the product it serves. Both follow the format of [Impeccable](https://github.com/pbakaus/impeccable).
 - [`CONTEXT.md`](CONTEXT.md) defines the terms this project uses, such as Sale, Mutation and Selection.
 - [`docs/adr/`](docs/adr/) records the major decisions and the reasons for them.
 
@@ -59,7 +60,7 @@ The API server opens the DuckDB file read-only when it starts, and it calculates
 
 | Path | Contents |
 | --- | --- |
-| `artifacts/data-app` | The React dashboard (Vite, Tailwind, Recharts, Leaflet) |
+| `artifacts/data-app` | The React dashboard (Vite, Tailwind, Recharts, MapLibre GL) |
 | `artifacts/api-server` | The Express API |
 | `artifacts/api-server/data` | The built sales dataset (`sales.duckdb`, not in git) |
 | `artifacts/api-server/boundaries` | Boundary files for the map |
@@ -106,6 +107,7 @@ Build the dashboard and serve `artifacts/data-app/dist/public` from any static h
 | `NODE_ENV` | API server | Use `production`. |
 | `LOG_LEVEL` | API server | Optional. The default is `info`. |
 | `SITE_URL` | API server | The public address of the site, for example `https://parism2.gpuphysics.dev`, with no path. The server uses it for the absolute addresses of the link preview image. The Docker image sets it. Without a valid value, link previews have no image. |
+| `CLOUDFLARE_ZONE_ID`, `CLOUDFLARE_API_TOKEN` | API server | Optional, for a site behind Cloudflare. With both, Cloudflare keeps the page and the data for a day, and the server empties Cloudflare's cache for the host of `SITE_URL` at each start. The token needs the "Cache Purge" permission on that zone only. See "Cloudflare cache" in `docs/architecture.md`. |
 | `UMAMI_SCRIPT_URL` | API server | Optional. The address of the Umami `script.js`, for example `https://stats.example.fr/script.js`. With `UMAMI_WEBSITE_ID`, the server adds the Umami script to the dashboard's page. Without both, the site sends no analytics. |
 | `UMAMI_WEBSITE_ID` | API server | Optional. The website ID from Umami's settings. |
 | `UMAMI_DOMAINS` | API server | Optional. A comma-separated list of host names, for example `prix.example.fr`. Umami then counts only visits to these hosts. |
@@ -116,7 +118,7 @@ Build the dashboard and serve `artifacts/data-app/dist/public` from any static h
 - **Startup:** the server pre-computes the 1,683 responses of each Area's default view when it starts, which takes about 15 seconds. The API answers during that time, but the first requests can be slower.
 - **Memory:** the container used about 315 to 340 MiB after the warm-up finished, measured three times with Docker on the 404,582 Sales. Under load it needs more. In a test of 120 requests that were not in the cache, three quarters of them `/sales/points` for the whole city with different `from` dates and the rest `/sales/summary`, sent 10, 20 and 40 at a time, every request succeeded in every run. A container limited to 1 GB survived all three runs, with a peak of 527 to 543 MiB. With no limit, the peak was 760 to 784 MiB. Before the 5,000 Sale cap on `/sales/points`, the container limited to 1 GB was killed in all three runs. The peaks are the container's `memory.peak`, which includes the file cache. Each setting ran once, with Docker on Apple Silicon. Give the container at least 3 GB.
 - **API limits:** each Visitor may make 600 API requests a minute, and a query stops after 5 seconds. The server finds the Visitor's address behind Cloudflare and a proxy on a private network, such as Coolify's Traefik. Direct requests from the machine itself or a private network, without proxy headers, are never limited. See "Limits on the API" in `docs/architecture.md`.
-- **External services:** the browser loads fonts from Google Fonts and map tiles from Esri, so it needs internet access to both. To self-host the fonts, replace the `@import url(...)` line at the top of `artifacts/data-app/src/index.css`. To use another map provider, replace the tile URL in `artifacts/data-app/src/components/sales-map.tsx`. Check Esri's terms of use for your level of traffic. When the `UMAMI_` variables are set, the browser also contacts that Umami server. See "Analytics" in `docs/architecture.md`.
+- **External services:** the browser loads map tiles from Esri, so it needs internet access to them. The site serves its own font. To use another map provider, replace the tile URL in `artifacts/data-app/src/components/sales-map.tsx`. Check Esri's terms of use for your level of traffic. When the `UMAMI_` variables are set, the browser also contacts that Umami server. See "Analytics" in `docs/architecture.md`.
 - **Coverage:** the data covers the latest DVF release, and the dashboard shows its first and last dates. Prices are nominal euros, not adjusted for inflation.
 - **Which sales are included:** a sale in the dataset is one DVF "Vente" transaction with exactly one apartment or house and no commercial premises. It costs 20,000 to 20,000,000 EUR, has 9 to 300 m² of built surface, and has a price of 1,000 to 35,000 EUR/m². These rules leave out some residential transactions, and the data note in the app shows how many.
 

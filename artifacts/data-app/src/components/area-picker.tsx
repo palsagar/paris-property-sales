@@ -14,7 +14,7 @@ const DEPARTMENTS = Object.entries(DEPARTMENT_NAMES) as [DepartmentId, string][]
 const departmentOption = ([id, name]: [DepartmentId, string]): Option => ({ id, name, area: { kind: "department", id } });
 
 const tileCls = (on: boolean, near = false) =>
-  `h-10 rounded-lg border text-[15px] font-medium transition-colors ${on ? "bg-foreground text-background border-foreground" : near ? "border-foreground bg-card" : "border-border bg-card hover:bg-sunken"}`;
+  `h-10 rounded-lg border text-[14px] font-medium transition-colors ${on ? "bg-primary text-primary-foreground border-primary" : near ? "border-foreground bg-card" : "border-border bg-card hover:bg-sunken"}`;
 
 /**
  * Chooses an Area. Empty, it shows Paris and its 20 Arrondissements as tiles and the three Departments. Typed, it
@@ -58,7 +58,7 @@ export function AreaPicker({ quartiers, communes, arrNames, area, selArr, onSele
         <label htmlFor={inputId} className="text-[14px] font-medium">{tx.picker.find}</label>
         <div className="rounded-lg border border-control bg-background focus-within:ring-2 focus-within:ring-ring [&_[cmdk-input-wrapper]]:border-0">
           <CommandInput id={inputId} value={search} onValueChange={setSearch} autoFocus={autoFocus}
-            placeholder="11e, Odéon, Montreuil…" data-testid="input-area-search" className="h-11 text-[16px] md:text-[15px] focus-visible:outline-none" />
+            placeholder="11e, Odéon, Montreuil…" data-testid="input-area-search" className="h-11 text-[16px] md:text-[14px] focus-visible:outline-none" />
         </div>
       </div>
       {search ? (
@@ -68,7 +68,7 @@ export function AreaPicker({ quartiers, communes, arrNames, area, selArr, onSele
             <CommandGroup key={heading} heading={heading}>
               {options.map((o) => (
                 <CommandItem key={o.id} value={searchValue(o.name, o.id, o.extra)} onSelect={() => onSelect(o.area, "search")} data-testid={`option-area-${o.id}`}
-                  className="min-h-10 text-[15px]">
+                  className="min-h-10 text-[14px]">
                   <span className="flex-1">{o.name}{o.context && <span className="text-muted-foreground"> · {o.context}</span>}</span>
                   {JSON.stringify(o.area) === selected && <Check className="w-4 h-4 text-primary" aria-label={tx.picker.selected} />}
                 </CommandItem>

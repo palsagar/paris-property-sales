@@ -86,7 +86,7 @@ export const Heatmap = memo(function Heatmap({ data, rows, loading, error, retry
           options={[["level", h.level], ["rel", h.rel]]} />
       </div>
       {loading ? <Skeleton className="w-full h-[440px]" /> : error ? <ErrorState onRetry={retry} /> : periods.length === 0 ? (
-        <div className="h-[200px] flex items-center justify-center text-[15px] text-muted-foreground">{h.empty}</div>
+        <div className="h-[200px] flex items-center justify-center text-[14px] text-muted-foreground">{h.empty}</div>
       ) : (
         <>
           <div role="status" aria-live="polite" className="flex items-center gap-2 min-h-14 p-2 rounded-lg bg-sunken/70" data-testid="text-heat-readout">

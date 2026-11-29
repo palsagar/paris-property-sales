@@ -283,9 +283,9 @@ const DashboardView = memo(function DashboardView({ datasetFrom, datasetTo, rele
       <a href="#figures" onClick={(e) => { e.preventDefault(); const f = document.getElementById("figures"); f?.focus(); f?.scrollIntoView(); }} className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-foreground focus:text-background">{tx.page.skip}</a>
       <div className="max-w-[1440px] mx-auto px-4 md:px-8">
         {/* Masthead: one line */}
-        <header data-testid="header" className="flex items-center justify-between gap-x-6 gap-y-2 border-b-2 border-foreground py-2 md:py-3">
+        <header data-testid="header" className="flex items-center justify-between gap-x-6 gap-y-2 border-b py-2 md:py-3">
           <div className="min-w-0 flex flex-wrap items-baseline gap-x-4">
-            <p className="font-display font-bold text-[17px] md:text-[20px] leading-tight" data-testid="text-title">{tx.header.siteName}</p>
+            <p className="font-display text-[16px] leading-tight" data-testid="text-title">{tx.header.siteName}</p>
             <p className="text-[13px] md:text-[14px] text-muted-foreground" data-testid="text-coverage">{tx.page.dataTo(longMonthLabel(datasetTo))}<span className="hidden md:inline">{tx.page.release(longMonthLabel(releaseMonth))}</span></p>
           </div>
           {/* Laptop: the author line above the switch and the buttons. Phone: the switch beside "More", the author line below. */}
@@ -305,10 +305,10 @@ const DashboardView = memo(function DashboardView({ datasetFrom, datasetTo, rele
                   <DropdownMenuTrigger asChild>
                     <button type="button" className={iconBtnCls} aria-label={tx.page.more} data-testid="button-more"><MoreHorizontal className="w-5 h-5" aria-hidden /></button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="min-w-[220px] rounded-xl p-1.5">
-                    <DropdownMenuItem onSelect={copyLink} className="min-h-11 text-[15px] gap-3"><Link2 className="w-4 h-4" aria-hidden />{tx.page.share}</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={print} className="min-h-11 text-[15px] gap-3"><Printer className="w-4 h-4" aria-hidden />{tx.page.print}</DropdownMenuItem>
-                    <DropdownMenuItem onSelect={flipTheme} className="min-h-11 text-[15px] gap-3">{isDark ? <Sun className="w-4 h-4" aria-hidden /> : <Moon className="w-4 h-4" aria-hidden />}{isDark ? tx.page.light : tx.page.dark}</DropdownMenuItem>
+                  <DropdownMenuContent align="end" className="min-w-[220px] rounded-lg p-1.5">
+                    <DropdownMenuItem onSelect={copyLink} className="min-h-11 text-[14px] gap-3"><Link2 className="w-4 h-4" aria-hidden />{tx.page.share}</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={print} className="min-h-11 text-[14px] gap-3"><Printer className="w-4 h-4" aria-hidden />{tx.page.print}</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={flipTheme} className="min-h-11 text-[14px] gap-3">{isDark ? <Sun className="w-4 h-4" aria-hidden /> : <Moon className="w-4 h-4" aria-hidden />}{isDark ? tx.page.light : tx.page.dark}</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -317,9 +317,9 @@ const DashboardView = memo(function DashboardView({ datasetFrom, datasetTo, rele
         </header>
 
         {/* Intro: scrolls away, the Selection bar below stays pinned */}
-        <section aria-labelledby="text-headline" className="pt-5 pb-5 md:pt-9 md:pb-7 flex flex-col gap-2.5" data-testid="intro">
-          <h1 id="text-headline" className="font-display font-bold text-[26px] md:text-[40px] leading-[1.12] max-w-[20em] text-balance" data-testid="text-headline">{tx.page.headline(longMonthLabel(datasetFrom))}</h1>
-          <p className="text-[16px] md:text-[18px] leading-relaxed text-muted-foreground max-w-[66ch] text-pretty">
+        <section aria-labelledby="text-headline" className="pt-5 pb-5 md:pt-7 md:pb-6 flex flex-col gap-2" data-testid="intro">
+          <h1 id="text-headline" className="font-display text-[24px] md:text-[30px] leading-[1.15] max-w-[32em] text-balance" data-testid="text-headline">{tx.page.headline(longMonthLabel(datasetFrom))}</h1>
+          <p className="text-[16px] leading-relaxed text-muted-foreground max-w-[70ch] text-pretty">
             {tx.page.lede(longMonthLabel(datasetFrom), longMonthLabel(datasetTo))}
             <span className="hidden md:inline">{tx.page.hint}</span>
           </p>
@@ -340,7 +340,7 @@ const DashboardView = memo(function DashboardView({ datasetFrom, datasetTo, rele
               <div className="min-w-0 flex flex-col gap-1.5">
                 {crumbs.length > 0 && (
                   <nav aria-label={tx.page.crumbs}>
-                    <ol className="flex flex-wrap items-center gap-x-1.5 text-[15px] md:text-[14px]">
+                    <ol className="flex flex-wrap items-center gap-x-1.5 text-[14px] md:text-[14px]">
                       {crumbs.map((c, i) => (
                         <li key={c.label} className="flex items-center gap-1.5">
                           {i > 0 && <span aria-hidden className="text-control">/</span>}
@@ -351,7 +351,7 @@ const DashboardView = memo(function DashboardView({ datasetFrom, datasetTo, rele
                     </ol>
                   </nav>
                 )}
-                <h2 id="text-area-name" tabIndex={-1} className="font-display font-bold text-[30px] md:text-[36px] leading-[1.1]" data-testid="text-area-name">{areaName}</h2>
+                <h2 id="text-area-name" tabIndex={-1} className="font-display text-[30px] md:text-[30px] leading-[1.1]" data-testid="text-area-name">{areaName}</h2>
                 <p className="text-[16px] text-muted-foreground flex flex-wrap items-baseline gap-x-2">{areaKicker && `${areaKicker}. `}{focusLine}<FetchDot on={summary.isFetching && !summary.isLoading} /></p>
               </div>
               {area.kind !== "paris" && (
@@ -368,7 +368,7 @@ const DashboardView = memo(function DashboardView({ datasetFrom, datasetTo, rele
           {/* Then the comparison: map and list */}
           <section aria-labelledby="compare-title" className="pt-12 md:pt-14">
             <div className="flex flex-col gap-1 mb-4">
-              <h2 id="compare-title" className="font-display font-bold text-[22px] md:text-[26px] leading-tight">{tx.page.compareTitle}</h2>
+              <h2 id="compare-title" className="font-display text-[20px] md:text-[24px] leading-tight">{tx.page.compareTitle}</h2>
               <p className="text-[16px] text-muted-foreground">{tx.page.compareDesc}</p>
             </div>
             <Segmented label={tx.page.compareView} testId="compare-tab" value={compareTab} onChange={showCompare} stretch tall className="md:hidden mb-3"
@@ -400,7 +400,7 @@ const DashboardView = memo(function DashboardView({ datasetFrom, datasetTo, rele
 
           <section aria-labelledby="dist-title" className="pt-12 md:pt-14">
             <div className="flex flex-col gap-1 mb-4">
-              <h2 id="dist-title" className="font-display font-bold text-[22px] md:text-[26px] leading-tight">{tx.page.distTitle}</h2>
+              <h2 id="dist-title" className="font-display text-[20px] md:text-[24px] leading-tight">{tx.page.distTitle}</h2>
               <p className="text-[16px] text-muted-foreground">{tx.page.distDesc(summary.data?.count ? tx.sales(num(summary.data.count), summary.data.count) : "")}</p>
             </div>
             <div className="flex flex-wrap gap-4">
@@ -417,9 +417,9 @@ const DashboardView = memo(function DashboardView({ datasetFrom, datasetTo, rele
         </main>
 
         {/* About the data and the sources, once, at the end */}
-        <footer className="mt-14 pb-12 border-t-2 border-foreground pt-6 flex flex-wrap gap-x-16 gap-y-6" data-testid="text-source-note">
-          <section aria-labelledby="about-title" className="flex-[2_1_480px] max-w-[72ch] flex flex-col gap-2.5 text-[15px] leading-relaxed">
-            <h2 id="about-title" className="font-display font-semibold text-[19px]">{tx.page.aboutTitle}</h2>
+        <footer className="mt-14 pb-12 border-t pt-6 flex flex-wrap gap-x-16 gap-y-6" data-testid="text-source-note">
+          <section aria-labelledby="about-title" className="flex-[2_1_480px] max-w-[72ch] flex flex-col gap-2.5 text-[16px] leading-relaxed">
+            <h2 id="about-title" className="font-display text-[18px]">{tx.page.aboutTitle}</h2>
             <p className="font-medium">{tx.page.notValuation}</p>
             <p>{tx.page.source(monthLabel(datasetFrom.slice(0, 7)), monthLabel(datasetTo.slice(0, 7)))}</p>
             {noteSummary.current && <p>{tx.page.excluded(num(noteSummary.current.excludedCount))}</p>}

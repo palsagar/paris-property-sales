@@ -88,7 +88,7 @@ export const Transactions = memo(function Transactions({ selection: view, scopeL
           {/* Phone and tablet: one card per Sale, sorted from a menu. */}
           <div className={`lg:hidden print:hidden transition-opacity ${tx.isFetching && !tx.isLoading ? "opacity-60" : ""}`}>
             <div className="flex items-center gap-2.5 mb-1">
-              <label htmlFor="sales-sort" className="text-[15px] font-medium whitespace-nowrap">{l.sortBy}</label>
+              <label htmlFor="sales-sort" className="text-[14px] font-medium whitespace-nowrap">{l.sortBy}</label>
               <select id="sales-sort" value={sortKey} onChange={(e) => sortTo(e.target.value)} data-testid="select-sort-sales"
                 className="flex-1 h-11 rounded-lg border border-control bg-card px-3 text-[16px]">
                 {SORTS.map(([k], i) => <option key={k} value={k}>{sortLabels()[i]}</option>)}
@@ -99,7 +99,7 @@ export const Transactions = memo(function Transactions({ selection: view, scopeL
                 : tx.data?.items.length ? tx.data.items.map((t) => { const a = saleArea(t); return (
                   <li key={t.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 py-3 border-t" data-testid={`card-tx-${t.id}`}>
                     <p className="text-[16px] font-semibold leading-snug">{streetName(t.address)}</p>
-                    <p className="font-num text-[15px] font-medium text-right whitespace-nowrap">{eur(t.price)}</p>
+                    <p className="font-num text-[14px] font-medium text-right whitespace-nowrap">{eur(t.price)}</p>
                     <p className="text-[14px] text-muted-foreground">
                       {t.quartierName ? <button type="button" onClick={() => onSelectQuartierName(t.quartierName!)} className="no-tap tap-area text-primary underline underline-offset-2">{t.quartierName}</button>
                         : showArea ? <button type="button" onClick={() => onSelectArea(a.area)} className="no-tap tap-area text-primary underline underline-offset-2">{a.label}</button> : null}

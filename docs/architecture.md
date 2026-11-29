@@ -92,7 +92,7 @@ The dashboard is a React application with one page.
 - The dot map shows the newest 5,000 located Sales of the Selection at most. It draws one dot per rounded position and Area, moved by a fixed amount inside its 100 m cell so that the dots do not form a grid.
 - `e2e/latency.mjs` measures each Selection change at a 2x CPU slowdown and checks the behaviour above. A change takes at most 200 ms of main-thread work from the moment it is asked for, which for the time slider is the release of the handle. The drag's own frames, about 50 to 60 ms, and the map's fly-to on an Area change, about 60 to 110 ms, come on top, and the test reports them apart. Reduced motion turns the fly-to off.
 - Each panel in `components/` loads its own data through the generated hooks. React Query keeps responses for 5 minutes without fetching them again.
-- Charts use Recharts, and the map uses Leaflet.
+- Charts use Recharts, and the map uses MapLibre GL, which draws on the graphics card. The map library is the largest file of the page, so it loads in its own file, and the page asks for it at once with a `modulepreload` link (`vite.config.ts`). The page also preloads the four requests that every view needs (`index.html`): the first summary and the three boundary files.
 - Every visible text is in `lib/i18n/en.ts` and `lib/i18n/fr.ts`. A new text goes into both files. `fr.ts` has the type of `en.ts`, so the type check finds a missing French text, and `messages.test.ts` finds a French text that is still English. The French terms come from `CONTEXT.md`. Area names, street names and "11e arrondissement" stay the same in both languages, and so do numbers and money ("12 000 EUR").
 - The page starts in the Visitor's saved language (`localStorage` key `lang`). Without one, it starts in French when the browser's first language is French, and in English otherwise. The language is never in the URL. A change redraws the whole page under a new React key, which resets the map's zoom and any open picker. The Selection is in the URL and the data is in the React Query cache, so nothing is fetched again. The client builds the year and quarter labels from their dates, so the API stays the same in both languages.
 - The browser currently loads fonts from Google Fonts and map tiles from Esri.
@@ -155,6 +155,12 @@ These steps have not yet run on a real Coolify server. A local test covered the 
 The image sets `PORT`, `STATIC_DIR`, `NODE_ENV` and `SITE_URL` (`https://parism2.gpuphysics.dev`), so the application needs no environment variables in Coolify. Set `SITE_URL` in Coolify to override the public address. The server uses it for the absolute addresses of the link preview (`lib/pageMeta.ts`). Without a valid `SITE_URL`, link previews have no image, and the server logs a warning.
 
 The container runs Node as the image's `node` user (uid 1000), not as root. That user must be able to read `sales.duckdb` and its folder: mode 644 for the file and 755 for the folder are enough. DuckDB opens the file read-only and writes nothing.
+
+### Cloudflare cache
+
+Cloudflare has three cache rules for this host. Files under `/assets/` have a content hash in their name and stay a year. The data endpoints (`/api/geo/`, `/api/sales/`) and the page itself are kept for the time the server states.
+
+By default the server states 5 minutes for data (`Cache-Control: public, max-age=300`) and nothing for the page, so most Visitors wait for this server. When `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_API_TOKEN` are set in Coolify, the server adds `Cloudflare-CDN-Cache-Control: max-age=86400` to every answer with status 200, and never to an error or a rate limit answer, and Cloudflare keeps the page and the data for a day (`lib/edgeCache.ts`). Browsers do not read that header: they still revalidate the page on each visit and keep data for 5 minutes. The page and the data change only when the server restarts, so the server empties Cloudflare's cache for its host at each start, and once more 5 minutes later, because the old container can still answer during a deployment. Create the token in Cloudflare with the "Cache Purge" permission on the zone only. If a purge fails, the server logs a warning, and Visitors can see the previous data for up to a day.
 
 ### Limits on the API
 

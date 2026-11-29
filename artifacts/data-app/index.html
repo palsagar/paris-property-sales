@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0e121b" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1319" media="(prefers-color-scheme: dark)" />
     <title>Paris &amp; Suburbs Property Sales</title>
     <meta name="description" content="Prix au m² des ventes de logements et leur évolution, par quartier et commune, d&#39;après DVF. · Price per m² of home sales and how it changed, by quartier and commune, from DVF." />
     <meta name="robots" content="noindex, nofollow" />
@@ -19,8 +19,14 @@
     <meta name="twitter:title" content="Ventes immobilières à Paris et alentours · Paris &amp; Suburbs Property Sales" />
     <meta name="twitter:description" content="Prix au m² des ventes de logements et leur évolution, par quartier et commune, d&#39;après DVF. · Price per m² of home sales and how it changed, by quartier and commune, from DVF." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- The requests every view needs start with the page, before the script has loaded. The script then finds them in
+         the browser's preload cache: the addresses must match the requests of the page exactly. -->
+    <link rel="preload" as="fetch" crossorigin href="/api/sales/summary?propertyType=all">
+    <link rel="preload" as="fetch" crossorigin href="/api/geo/arrondissements">
+    <link rel="preload" as="fetch" crossorigin href="/api/geo/quartiers">
+    <link rel="preload" as="fetch" crossorigin href="/api/geo/communes">
+    <!-- The base map tiles come from Esri. -->
+    <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
     <!-- Before the first paint: the theme (the Visitor's saved choice, else the system setting, see src/hooks/use-theme.ts)
          and the language (the saved choice, else French for a French browser, see pickLang in src/lib/i18n/language.ts). -->
     <script>
@@ -37,8 +43,10 @@
   <body>
     <!-- Shown until the app draws, in place of a blank page on a slow connection. React replaces it. -->
     <style>
-      .boot { min-height: 100dvh; margin: 0; display: flex; align-items: center; justify-content: center; font: 16px system-ui, sans-serif; color: #6b6660; }
-      html.dark .boot { color: #a3a8b3; background: #0e121b; }
+      body { background: #f4f6f8; }
+      html.dark body { background: #0f1319; }
+      .boot { min-height: 100dvh; margin: 0; display: flex; align-items: center; justify-content: center; font: 16px system-ui, sans-serif; color: #5b6470; }
+      html.dark .boot { color: #a4acb8; background: #0f1319; }
       html[lang="fr"] .boot-en, html:not([lang="fr"]) .boot-fr { display: none; }
     </style>
     <div id="root"><p class="boot" role="status"><span class="boot-en">Loading the sales data…</span><span class="boot-fr">Chargement des données des ventes…</span></p></div>
