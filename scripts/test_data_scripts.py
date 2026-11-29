@@ -300,6 +300,14 @@ class CanonicalStreetTest(unittest.TestCase):
         self.assertEqual(canonical_street("RUE DU FBG ST ANTOINE"), "Rue Du Faubourg Saint Antoine")
         self.assertEqual(canonical_street("AV DU GAL LECLERC"), "Av Du General Leclerc")
         self.assertEqual(canonical_street("RUE DU DOC ROUX"), "Rue Du Docteur Roux")
+        self.assertEqual(canonical_street("AV DU PDT WILSON"), "Av Du President Wilson")
+
+    def test_writes_pres_in_full_only_after_du(self):
+        self.assertEqual(canonical_street("AV DU PRES F ROOSEVELT"), "Av Du President F Roosevelt")
+        self.assertEqual(canonical_street("RUE DU MOULIN DES PRES"), "Rue Du Moulin Des Pres")
+        self.assertEqual(canonical_street("PL SAINT GERMAIN DES PRES"), "Pl Saint Germain Des Pres")
+        self.assertEqual(canonical_street("RUE DES PRES HAUTS"), "Rue Des Pres Hauts")
+        self.assertEqual(canonical_street("IMP SOUS LES PRES"), "Imp Sous Les Pres")
 
     def test_keeps_the_leading_street_type_short(self):
         # The dashboard writes the type in full (lib/street.ts). "St" as a first word is not "Saint".

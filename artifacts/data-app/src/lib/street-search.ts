@@ -20,9 +20,10 @@ const splitWords = (text: string) =>
 /** Short forms written in full. "Rond-point" gives two words, as it does in a Street name. */
 const FULL = new Map<string, string[]>([
   ...Object.entries(TYPES).map(([short, full]): [string, string[]] => [short, splitWords(full)]),
+  // Change with STREET_SHORT_FORMS in scripts/build_paris_sales.py. "Pres" is missing here: the build writes it in full only after "Du".
   ...Object.entries({
     st: "saint", ste: "sainte", fbg: "faubourg", gal: "general", gen: "general", mal: "marechal",
-    doc: "docteur", dr: "docteur", pres: "president", pdt: "president", cdt: "commandant",
+    doc: "docteur", dr: "docteur", pdt: "president", cdt: "commandant",
   }).map(([short, full]): [string, string[]] => [short, [full]]),
 ]);
 const STREET_TYPES = new Set([...Object.values(TYPES).flatMap(splitWords), "rue", "quai", "voie", "villa"]);

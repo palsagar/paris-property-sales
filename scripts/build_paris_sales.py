@@ -44,9 +44,10 @@ MAX_COUNT_CHANGE = 0.15
 # The departments that are complete in the file. A code here that is on no list is a merger or a rename.
 COMPLETE_DEPARTMENTS = ("75", "92", "93", "94")
 # Short forms that DVF writes inside a street name. The first word is the street type and is left alone.
+# artifacts/data-app/src/lib/street-search.ts has the same table and must change with it; only "Pres" differs.
 STREET_SHORT_FORMS = {
     "St": "Saint", "Ste": "Sainte", "Fbg": "Faubourg", "Gal": "General", "Gen": "General", "Mal": "Marechal",
-    "Doc": "Docteur", "Dr": "Docteur", "Pres": "President", "Pdt": "President", "Cdt": "Commandant",
+    "Doc": "Docteur", "Dr": "Docteur", "Pdt": "President", "Cdt": "Commandant",
 }
 # The columns of the DVF file that this script reads.
 EXPECTED_COLUMNS = (
@@ -252,7 +253,10 @@ def canonical_street(raw: str) -> str:
     """One spelling for each Street: no apostrophes, short forms spelled out, single spaces."""
     words = raw.replace("'", " ").replace("\u2019", " ").split()
     words = [w.title() for w in words]
-    return " ".join(w if i == 0 else STREET_SHORT_FORMS.get(w, w) for i, w in enumerate(words))
+    out = [w if i == 0 else STREET_SHORT_FORMS.get(w, w) for i, w in enumerate(words)]
+    # "Du Pres" is "du Président", but "des prés" are meadows: "Rue Du Moulin Des Pres".
+    out = ["President" if w == "Pres" and i > 0 and words[i - 1] == "Du" else w for i, w in enumerate(out)]
+    return " ".join(out)
 
 
 def classify_mutation(
