@@ -39,9 +39,10 @@ export function streetWords(text: string): string[] {
 /** The words of a typed text, or null when the text is too short to search Streets. */
 export function typedWords(typed: string): string[] | null {
   const text = typed.trimStart().replace(HOUSE_NUMBER, "");
-  // Count the characters as typed: "st" is 2, not the 5 of "saint". Street types and small words do not count.
+  // Count the characters as typed: "st" is 2, not the 5 of "saint". Small words and a street type as the
+  // first word do not count; a street type later on is part of the name, as in "Rue de la Cité".
   const length = splitWords(text)
-    .filter((w) => !SMALL.has(w) && !(FULL.get(w) ?? [w]).every((f) => STREET_TYPES.has(f)))
+    .filter((w, i) => !SMALL.has(w) && !(i === 0 && (FULL.get(w) ?? [w]).every((f) => STREET_TYPES.has(f))))
     .reduce((n, w) => n + w.length, 0);
   return length >= 3 ? streetWords(text) : null;
 }

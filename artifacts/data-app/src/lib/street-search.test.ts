@@ -10,7 +10,7 @@ const STREETS = [
   S("Rue Oberkampf", 11, 300), S("Rue De Rivoli", 1, 200), S("Rue De Rivoli", 4, 250), S("Bd Voltaire", 11, 400),
   S("Av Jean Jaures", 19, 500), S("Av Jean Jaures", "93048", 90), S("Rue Du Faubourg Saint Antoine", 11, 460),
   S("Rue De L Odeon", 6, 80), S("Rue Victor Hugo", "93048", 70), S("Rue Victor Hugo", "92044", 150),
-  S("Rue Du 11 Novembre", "94028", 30), S("Rue La Fayette", 9, 220),
+  S("Rue Du 11 Novembre", "94028", 30), S("Rue La Fayette", 9, 220), S("Rue De La Cite", 4, 40),
 ];
 const index = await buildStreetIndex(STREETS);
 const names = (typed: string, area: Area = { kind: "paris" }) => searchStreets(index, typed, area).map(streetKey);
@@ -37,6 +37,10 @@ test("typedWords needs three characters besides the street type", () => {
   assert.equal(typedWords("dr"), null);
   assert.equal(typedWords("rue st"), null);
   assert.deepEqual(typedWords("st a"), ["saint", "a"]);
+  // Only the first word can be the street type that does not count: "Cité" in "Rue de la Cité" counts.
+  assert.deepEqual(typedWords("rue de la cite"), ["rue", "cite"]);
+  assert.notEqual(typedWords("rue de la terrasse"), null);
+  assert.equal(typedWords("cite"), null);
 });
 
 test("typedWords drops a house number in front of words, and keeps a number alone", () => {
@@ -54,6 +58,7 @@ test("finds a Street by a prefix, without its type, without accents and in any w
   assert.deepEqual(names("jaures jean", { kind: "arr", arr: 19 })[0], "19:Av Jean Jaures");
   assert.deepEqual(names("bd voltaire"), ["11:Bd Voltaire"]);
   assert.deepEqual(names("fbg st antoine"), ["11:Rue Du Faubourg Saint Antoine"]);
+  assert.deepEqual(names("rue de la cite"), ["4:Rue De La Cite"]);
 });
 
 test("corrects a typing mistake, and ranks it below a match without one", () => {
