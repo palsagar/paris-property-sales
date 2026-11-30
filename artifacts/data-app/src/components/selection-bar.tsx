@@ -55,6 +55,10 @@ export const SelectionBar = memo(function SelectionBar({ chartView, datasetFrom,
   const [areaOpen, setAreaOpen] = useState(false);
   const [periodOpen, setPeriodOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  // When the picker closes, the focus returns to its button without a scroll. A scroll there would stop the move to
+  // the map that follows a chosen Street. The bar stays at the top of the screen, so the button is always in view.
+  const areaButton = useRef<HTMLButtonElement>(null), sheetButton = useRef<HTMLButtonElement>(null);
+  const focusInPlace = (button: { current: HTMLButtonElement | null }) => (e: Event) => { e.preventDefault(); button.current?.focus({ preventScroll: true }); };
   const selArr = area.kind === "arr" ? area.arr : area.kind === "q" ? qById.get(area.id)?.arr : undefined;
   const areaName = areaLabel(area, qById, communes);
   const name = street ? `${areaName} · ${streetName(street)}` : areaName;
@@ -95,10 +99,10 @@ export const SelectionBar = memo(function SelectionBar({ chartView, datasetFrom,
         <Popover open={areaOpen} onOpenChange={setAreaOpen}>
           <PopoverTrigger asChild>
             {/* With a Street, the button takes the room left on its line, up to the width of its value. */}
-            <FieldButton icon={<MapPin className="w-[18px] h-[18px]" />} label={tx.selection.area} value={name} title={name} data-testid="button-area" aria-haspopup="dialog"
+            <FieldButton icon={<MapPin className="w-[18px] h-[18px]" />} label={tx.selection.area} value={name} title={name} ref={areaButton} data-testid="button-area" aria-haspopup="dialog"
               className={street ? "grow basis-[min(300px,32vw)] min-w-[min(300px,32vw)] max-w-max" : "w-[min(300px,32vw)]"} />
           </PopoverTrigger>
-          <PopoverContent align="start" sideOffset={8} className="w-[440px] p-4 rounded-lg data-[state=closed]:animate-none" aria-label={tx.selection.chooseArea}>
+          <PopoverContent align="start" sideOffset={8} className="w-[440px] p-4 rounded-lg data-[state=closed]:animate-none" aria-label={tx.selection.chooseArea} onCloseAutoFocus={focusInPlace(areaButton)}>
             <AreaPicker quartiers={quartiers} communes={communes} arrNames={arrNames} area={area} selArr={selArr} street={street} autoFocus
               onSelect={(a, via) => { selectArea(a, via); setAreaOpen(false); }} onSelectStreet={(s) => { onSelectStreet(s); setAreaOpen(false); }} />
           </PopoverContent>
@@ -127,7 +131,7 @@ export const SelectionBar = memo(function SelectionBar({ chartView, datasetFrom,
         {/* autoFocus: vaul leaves the focus on the trigger by default, so the sheet would not trap Tab or hear Esc. */}
         <Drawer open={sheetOpen} onOpenChange={setSheetOpen} shouldScaleBackground={false} autoFocus>
           <DrawerTrigger asChild>
-            <button type="button" className="w-full min-h-14 flex items-center gap-3 pl-3.5 pr-2 py-1.5 rounded-lg border border-control bg-card text-left" data-testid="button-selection" aria-haspopup="dialog">
+            <button type="button" ref={sheetButton} className="w-full min-h-14 flex items-center gap-3 pl-3.5 pr-2 py-1.5 rounded-lg border border-control bg-card text-left" data-testid="button-selection" aria-haspopup="dialog">
               <MapPin className="w-5 h-5 text-primary shrink-0" aria-hidden />
               <span className="flex flex-col min-w-0 flex-1 leading-snug">
                 <span className="text-[16px] font-semibold truncate">{areaName}</span>
@@ -139,7 +143,7 @@ export const SelectionBar = memo(function SelectionBar({ chartView, datasetFrom,
               </span>
             </button>
           </DrawerTrigger>
-          <DrawerContent className="max-h-[92dvh] bg-card rounded-t-2xl shadow-lg" aria-describedby="selection-sheet-desc" aria-modal="true">
+          <DrawerContent className="max-h-[92dvh] bg-card rounded-t-2xl shadow-lg" aria-describedby="selection-sheet-desc" aria-modal="true" onCloseAutoFocus={focusInPlace(sheetButton)}>
             <div className="flex items-center justify-between pl-4 pr-2 pt-1 pb-2 border-b">
               <DrawerTitle className="font-display text-[20px] font-bold tracking-normal">{tx.selection.sheetTitle}</DrawerTitle>
               <DrawerClose className={iconBtnCls} aria-label={tx.selection.close}><X className="w-[22px] h-[22px]" aria-hidden /></DrawerClose>

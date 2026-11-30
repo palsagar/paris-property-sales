@@ -274,6 +274,7 @@ export const fr: Messages = {
     perDot: "par point",
     ninth: ". Chaque couleur regroupe environ un neuvième des secteurs.",
     plotted: (n: string) => `${n} ventes sur la carte`,
+    plottedOnStreet: (n: string, name: string) => `${n} ventes sur la carte, seulement ${name}`,
     play: "Parcourir les trimestres",
     slider: "Trimestre affiché sur la carte",
     whole: "Toute la période",

@@ -67,10 +67,10 @@ const EMPTY = { type: "FeatureCollection" as const, features: [] };
  * scroll that carries the map under a still pointer keeps scrolling the page. On a touch screen one finger scrolls
  * the page and two fingers move and zoom the map.
  */
-export default function SalesMap({ level, bounds, isDark, fillFor, tooltipFor, stateOf, onSelect, styleKey, dots, pointScale, dotName, onSelectDot, focusFeature, focusWide, outline, outlineOnly, labels = false }: {
+export default function SalesMap({ level, bounds, isDark, fillFor, tooltipFor, stateOf, onSelect, styleKey, dots, pointScale, dotName, onSelectDot, focusFeature, focusWide, focusMaxZoom = FOCUS_MAX_ZOOM, outline, outlineOnly, labels = false }: {
   level: "arr" | "quartier"; bounds?: GeoFeatureCollection; isDark: boolean; labels?: boolean;
   /** `focusWide`: frame the focused Area together with the centre of Paris (a Commune). `outline`: a shape the drawn level does not hold, such as a Quartier on the Arrondissement map. */
-  focusWide: boolean; outline: object | null;
+  focusWide: boolean; focusMaxZoom?: number; outline: object | null;
   fillFor: (id: string) => string | null; tooltipFor: (id: string, p: MapFeature) => string;
   stateOf: (p: MapFeature) => { selected: boolean; focus: boolean }; onSelect: (p: MapFeature) => void; styleKey: string;
   dots?: SaleDot[]; pointScale: (v: number) => string; dotName: (d: SaleDot) => string; onSelectDot: (d: SaleDot) => void; focusFeature: object | null; outlineOnly: boolean;
@@ -257,10 +257,10 @@ export default function SalesMap({ level, bounds, isDark, fillFor, tooltipFor, s
     if (focusFeature) {
       const rings = outerRings(focusFeature as Shape);
       if (focusWide) rings.push([PARIS_CENTRE]);
-      map.fitBounds(boxOf(rings) as LngLatBoundsLike, { padding: 30, maxZoom: FOCUS_MAX_ZOOM, duration });
+      map.fitBounds(boxOf(rings) as LngLatBoundsLike, { padding: 30, maxZoom: focusMaxZoom, duration });
     } else if (!first.current) map.easeTo({ ...HOME, duration });
     first.current = false;
-  }, [map, focusFeature, focusWide]);
+  }, [map, focusFeature, focusWide, focusMaxZoom]);
 
   // The number of each Arrondissement, written at the centre of its shape where the shape is wide enough to hold it.
   // The widest shapes go first, and a label that would touch one already written is left out, so "11e" and "20e" never

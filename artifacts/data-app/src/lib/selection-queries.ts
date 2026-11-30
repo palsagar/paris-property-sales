@@ -46,7 +46,8 @@ export const areaTrendParams = (v: Selection, level: GetAreaTrendLevel, window: 
   ({ level, ...areaStatParams(v), granularity: "quarter" as const, window });
 export const heatParams = (v: Selection & Pick<ViewState, "rank">) => areaTrendParams(v, v.rank === "paris" ? "arrondissement" : "commune", 1);
 export const quartierTrendParams = (v: Selection) => areaTrendParams(v, "quartier", 4);
-export const pointParams = summaryParams;
+/** The dots of the map: the Selection, narrowed to the chosen Street when there is one. */
+export const pointParams = (v: Selection & Pick<ViewState, "street">) => ({ ...summaryParams(v), street: v.street });
 /** The small chart of the time slider: the whole range, so it does not depend on the Period. */
 export const timeTrendParams = (v: Pick<ViewState, "ptype" | "area">) => ({ propertyType: v.ptype, ...areaParams(v.area), granularity: "month" as const, window: 1 });
 export const trendParams = (v: Selection & Pick<ViewState, "gran">, c: PanelChoices) =>

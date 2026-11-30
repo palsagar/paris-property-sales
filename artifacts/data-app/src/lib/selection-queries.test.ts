@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { hashKey } from "@tanstack/react-query";
 import { getGetSalesTrendQueryKey, getListTransactionsQueryKey, getGetSalesSummaryQueryKey } from "@workspace/api-client-react";
 import { parseView } from "./view-state";
-import { selectionQueries, smoothOn, summaryParams, transactionParams, trendParams, trendWindow, type PanelChoices } from "./selection-queries";
+import { pointParams, selectionQueries, smoothOn, summaryParams, transactionParams, trendParams, trendWindow, type PanelChoices } from "./selection-queries";
 // The server's warm-up list copies these requests by hand, so this test compares the two.
 import { warmUrls } from "../../../api-server/src/lib/warmUrls";
 
@@ -107,9 +107,10 @@ test("every query key equals the key of the panel's hook", () => {
   assert.ok(got.includes(k("/sales/summary", { propertyType: "Maison", quartier: "7510501", from: "2022-01-01", to: "2022-06-30" })));
 });
 
-test("only the Sales list sends the Street", () => {
+test("only the Sales list and the dots of the map send the Street", () => {
   const v = { ...parseView("?arr=11&street=Rue+Oberkampf") };
   assert.equal(transactionParams(v, DEFAULT, 0).street, "Rue Oberkampf");
+  assert.equal(pointParams(v).street, "Rue Oberkampf");
   assert.equal("street" in summaryParams(v), false);
   // Without a Street the request is the one the server warms at startup.
   assert.equal(transactionParams(parseView("?arr=11"), DEFAULT, 0).street, undefined);

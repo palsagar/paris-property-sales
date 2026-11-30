@@ -242,7 +242,7 @@ router.get("/sales/by-commune", async (req, res): Promise<void> => {
 
 router.get("/sales/points", async (req, res): Promise<void> => {
   const q = GetSalesPointsQueryParams.parse(req.query);
-  const { total, items } = await salePoints(salesDb, toFilter(q));
+  const { total, items } = await salePoints(salesDb, { ...toFilter(q), street: q.street });
   res.json(
     GetSalesPointsResponse.parse({
       total,

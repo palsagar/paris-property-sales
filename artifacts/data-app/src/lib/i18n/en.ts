@@ -259,6 +259,7 @@ export const en = {
     perDot: "per dot",
     ninth: ". Each colour holds about one ninth of the areas.",
     plotted: (n: string) => `${n} sales plotted`,
+    plottedOnStreet: (n: string, name: string) => `${n} sales plotted, only ${name}`,
     play: "Play through the quarters",
     slider: "Quarter shown on the map",
     whole: "Whole range",

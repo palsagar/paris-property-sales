@@ -295,6 +295,15 @@ const sections = {
       await page.locator('[data-testid="text-sales-street"]').isVisible() && cells.table.length > 0 && cells.list.length > 0 && others.length === 0,
       { rows: cells.table.length, cards: cells.list.length, others: others.slice(0, 3) });
 
+    const plotted = await page.locator('[data-testid="text-dots-plotted"]').textContent({ timeout: 5000 }).catch(() => null);
+    const mapInView = await page.waitForFunction(() => {
+      const r = document.querySelector('[data-testid="card-map"]').getBoundingClientRect();
+      return r.top >= 0 && r.top < innerHeight / 2;
+    }, null, { timeout: 3000 }).then(() => true, () => false);
+    check("streets: the page moves to the map", mapInView);
+    check("streets: the map shows the Street's Sales as dots",
+      new URL(url).searchParams.get("map") === "dots" && !!plotted && plotted.includes("Rue Oberkampf"), { url: new URL(url).search, plotted });
+
     await click(page, "filter-arr-12");
     await settle(net);
     check("streets: a change of Area removes the Street", !new URL(page.url()).searchParams.has("street"), { url: new URL(page.url()).search });
