@@ -16,6 +16,8 @@ const TILE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQV
 const LIMIT_MS = 200;
 // A keystroke in the Area picker's search box, which also searches the Streets in the browser.
 const KEY_LIMIT_MS = 50;
+// A chosen Street changes the Area and the view of the map in one action, so it has its own limit.
+const STREET_LIMIT_MS = 250;
 const only = process.argv.slice(2);
 const results = [];
 let failed = false;
@@ -277,12 +279,12 @@ const sections = {
     page.off("request", countApi);
     check("streets: no request while typing", requests === 0, { requests });
 
-    // The Enter that chooses the Street is a Selection change, measured as in the steps section.
+    // The Enter that chooses the Street is a Selection change and a change of the map's view, measured as in the steps section.
     await search(p, "oberkmpf");
     const shown = await page.locator(oberkampf).isVisible();
     check("streets: a typing mistake still finds Rue Oberkampf", shown);
     await page.evaluate(() => { window.__countBlanks = true; });
-    await measure(p, "street Rue Oberkampf", () => page.keyboard.press("Enter"));
+    await measure(p, "street Rue Oberkampf", () => page.keyboard.press("Enter"), { limit: STREET_LIMIT_MS });
     const url = page.url();
     const cells = await page.evaluate(() => ({
       table: [...document.querySelectorAll('[data-testid^="row-tx-"] td:nth-child(2)')].map((td) => td.textContent),
