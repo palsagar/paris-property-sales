@@ -259,6 +259,16 @@ test("points carry the recorded Area of each Sale, and the response keeps it", a
   assert.deepEqual([parsed.arrondissement, parsed.commune, parsed.quartier], [5, null, "7510501"]);
 });
 
+test("points narrow to one Street", async () => {
+  const fixture = await createSalesFixture([
+    { id: "p1", date: "2024-01-10", type: "Appartement", price: 100000, surface: 10, pricePerSqm: 10000, rooms: 1, arr: 5, quartier: null, lon: 2.3, lat: 48.8, street: "Rue X" },
+    { id: "p2", date: "2024-01-11", type: "Appartement", price: 100000, surface: 10, pricePerSqm: 10000, rooms: 1, arr: 5, quartier: null, lon: 2.3, lat: 48.8, street: "Rue Y" },
+  ]);
+  const page = await salePoints(fixture, { arrondissement: 5, street: "Rue X" });
+  assert.equal(page.total, 1);
+  assert.deepEqual(page.items.map((p) => p.id), ["p1"]);
+});
+
 test("ties break by id ascending in both directions", async () => {
   const ids = async (by: "date" | "pricePerSqm", dir: "asc" | "desc") =>
     (await transactionPage(db, {}, by, dir, 200, 0)).items.map((i) => i.id);

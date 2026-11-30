@@ -14,15 +14,19 @@ import { DEPARTMENT_NAMES, featureState, keepInSameArea, type Area, type Departm
 import type { StepScale } from "@/lib/colour-scale";
 import { pointParams, quartierStatParams, quartierTrendParams } from "@/lib/selection-queries";
 import type { MapLevel, MapMode } from "@/lib/view-state";
+import { streetName } from "@/lib/street";
 import { track } from "@/lib/analytics";
 import { t } from "@/lib/i18n/messages";
+
+// Positions are rounded to about 100 m, so a closer view of a Street shows nothing more.
+const STREET_MAX_ZOOM = 15;
 
 // MapLibre is the largest library of the page, so it loads in its own file, beside the data.
 const SalesMap = lazy(() => import("@/components/sales-map"));
 
 export const MapPanel = memo(function MapPanel(props: {
   isDark: boolean; ptype: PropertyTypeParameter; from?: string; to?: string; datasetFrom: string; datasetTo: string;
-  area: Area; selArr?: number; areaParams: ReturnType<typeof areaParams>;
+  area: Area; street?: string; selArr?: number; areaParams: ReturnType<typeof areaParams>;
   mode: MapMode; setMode: (m: MapMode) => void; level: MapLevel; setLevel: (l: MapLevel) => void;
   arrStats: AreaStat[]; communeStats: AreaStat[]; statsLoading: boolean; statsError: boolean; retryStats: () => void;
   arrTrend: AreaTrendPoint[]; communeTrend: AreaTrendPoint[]; trendFetching: boolean;
@@ -31,7 +35,7 @@ export const MapPanel = memo(function MapPanel(props: {
   travel: string | null; setTravel: (p: string | null) => void;
   onSelect: (p: MapFeature) => void; onSelectArea: (a: Area) => void;
 }) {
-  const { isDark, ptype, from, to, datasetFrom, datasetTo, area, selArr, areaParams: areaP, mode, setMode, level, setLevel, arrStats, communeStats, arrTrend, communeTrend, scale, travel, setTravel } = props;
+  const { isDark, ptype, from, to, datasetFrom, datasetTo, area, street, selArr, areaParams: areaP, mode, setMode, level, setLevel, arrStats, communeStats, arrTrend, communeTrend, scale, travel, setTravel } = props;
   const ef = from ?? datasetFrom, et = to ?? datasetTo;
 
   const sel = { ptype, area, from, to };
@@ -41,7 +45,7 @@ export const MapPanel = memo(function MapPanel(props: {
   const qTrend = useGetAreaTrend(tp, { query: { queryKey: getGetAreaTrendQueryKey(tp), enabled: level === "quartier" && mode === "level" } });
 
   // Points: the server returns the newest 5,000 Sales of the Selection at most, and the total.
-  const pp = pointParams(sel);
+  const pp = pointParams({ ...sel, street });
   const points = useGetSalesPoints(pp, { query: { queryKey: getGetSalesPointsQueryKey(pp), enabled: mode === "dots", placeholderData: keepInSameArea(areaP) } });
   const items = points.data?.items;
   const total = points.data?.total ?? 0;
@@ -141,6 +145,10 @@ export const MapPanel = memo(function MapPanel(props: {
     return null;
   }, [area, props.qBounds, props.arrBounds, props.communeBounds]);
 
+  // A chosen Street: the map frames the Street's dots once they have arrived, closer than it frames an Area.
+  const streetFocus = useMemo(() => (street && mode === "dots" && dots?.length && !points.isPlaceholderData
+    ? { type: "Feature", geometry: { type: "Polygon", coordinates: [dots.map((d) => [d.lon, d.lat])] } } : null), [street, mode, dots, points.isPlaceholderData]);
+
   const styleKey = `${mode}-${level}-${travelOn ? travel : "avg"}-${stats.length}-${stats.reduce((a, s) => a + s.count, 0)}-${periods.length}-${scale.thresholds.join()}-${JSON.stringify(area)}`;
   const loading = props.statsLoading || (level === "quartier" && mode !== "dots" && qStats.isLoading) || (mode === "dots" && points.isLoading);
   const fetching = qStats.isFetching || qTrend.isFetching || props.trendFetching || points.isFetching;
@@ -161,8 +169,8 @@ export const MapPanel = memo(function MapPanel(props: {
             <SalesMap level={mode === "dots" ? "arr" : level} bounds={bounds} isDark={isDark} fillFor={fillFor} tooltipFor={tooltipFor}
               stateOf={(p) => featureState(p, area, selArr)} styleKey={styleKey}
               onSelect={props.onSelect} outlineOnly={mode === "dots"} labels={mode !== "dots" && level === "arr"}
-              dots={mode === "dots" ? dots ?? [] : undefined} pointScale={scale.color} dotName={dotName} onSelectDot={selectDot} focusFeature={focusFeature}
-              focusWide={area.kind === "commune"} outline={area.kind === "q" && (level === "arr" || mode === "dots") ? focusFeature : null} />
+              dots={mode === "dots" ? dots ?? [] : undefined} pointScale={scale.color} dotName={dotName} onSelectDot={selectDot} focusFeature={streetFocus ?? focusFeature}
+              focusWide={!streetFocus && area.kind === "commune"} focusMaxZoom={streetFocus ? STREET_MAX_ZOOM : undefined} outline={area.kind === "q" && (level === "arr" || mode === "dots") ? focusFeature : null} />
           </Suspense>
         )}
         {loading && <div className="absolute inset-0 z-20 bg-background/40 flex items-center justify-center pointer-events-none"><Skeleton className="w-48 h-5" /></div>}
@@ -177,7 +185,7 @@ export const MapPanel = memo(function MapPanel(props: {
         )}
         {mode === "dots" && items && (total > items.length
           ? <p className="text-[13px] mt-1 text-muted-foreground font-num" data-testid="text-dots-cap">{mt.cap(num(items.length), num(total))}</p>
-          : <p className="text-[13px] mt-1 text-muted-foreground font-num">{mt.plotted(num(total))}</p>)}
+          : <p className="text-[13px] mt-1 text-muted-foreground font-num" data-testid="text-dots-plotted">{street ? mt.plottedOnStreet(num(total), streetName(street)) : mt.plotted(num(total))}</p>)}
       </div>
       {mode === "level" && (
         <div className="mt-3 pt-3 border-t flex flex-wrap sm:flex-nowrap items-center gap-3 print:hidden" data-testid="time-travel">

@@ -102,12 +102,12 @@ function ViewHost(props: DatasetProps) {
   }, [patch]);
   const selectArea = useCallback((a: Area, via: AreaVia) => select(a, via, !updatingRef.current), [select]);
   const selectAreaOnly = useCallback((a: Area, via: AreaVia) => select(a, via, false), [select]);
-  // A Street selects its Area. It does not go through areaChange, which would click a selected Area off to Paris.
+  // A Street selects its Area and shows its Sales as dots on the map. It does not go through areaChange, which would click a selected Area off to Paris.
   const selectStreet = useCallback((s: Street) => {
     const a = streetArea(s);
     if (viewRef.current.street === s.name && JSON.stringify(viewRef.current.area) === JSON.stringify(a)) return;
     track("select-area", { ...areaProps(a, namesRef.current), via: "street-search" });
-    patch({ area: a, rank: groupOfArea(a), street: s.name });
+    patch({ area: a, rank: groupOfArea(a), street: s.name, mapMode: "dots" });
   }, [patch]);
   const clearStreet = useCallback(() => patch({ street: undefined }), [patch]);
   // The Selection a Visitor arrives with, once, when a link or bookmark carries settings. It waits for the Area's name.
@@ -282,6 +282,19 @@ const DashboardView = memo(function DashboardView({ datasetFrom, datasetTo, rele
   const print = () => { track("print"); window.print(); };
   const switchLang = (l: Lang) => { if (l === lang) return; track("change-language", { to: l }); changeLang(l); };
   const flipTheme = () => { track("toggle-dark-mode", { on: !isDark }); toggleTheme(); };
+  // A Street chosen in the search box: the page moves to the map, which then shows the Street's Sales as dots.
+  // The flag holds the chosen Street, and the page moves once the view with that Street shows.
+  const mapBox = useRef<HTMLDivElement>(null);
+  const toMap = useRef<string | null>(null);
+  const chooseStreet = useCallback((s: Street) => { toMap.current = s.name; selectStreet(s); setCompareTab("map"); setMapMoves((n) => n + 1); }, [selectStreet]);
+  const [mapMoves, setMapMoves] = useState(0);
+  useEffect(() => {
+    if (toMap.current === null || toMap.current !== street) return;
+    toMap.current = null;
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const frame = requestAnimationFrame(() => mapBox.current?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "center" }));
+    return () => cancelAnimationFrame(frame);
+  }, [street, mapMoves]);
   const showCompare = (v: "map" | "list") => { if (v !== compareTab) track("change-compare-view", { view: v }); setCompareTab(v); };
   // A breadcrumb and "Back to all of Paris" disappear with the Area they leave, so the focus moves to the new Area's
   // heading once it shows, and a screen reader reads its name.
@@ -345,7 +358,7 @@ const DashboardView = memo(function DashboardView({ datasetFrom, datasetTo, rele
         </section>
 
         <SelectionBar chartView={chartView} datasetFrom={datasetFrom} datasetTo={datasetTo} years={years} isDark={isDark} quartiers={quartiers} communes={communes} qById={qById} arrNames={arrNames}
-          count={summary.data?.count} onSelectStreet={selectStreet} />
+          count={summary.data?.count} onSelectStreet={chooseStreet} />
         {movedTo && ef === movedTo.from && et === movedTo.to && (
           <p className="mt-3 text-[14px] text-muted-foreground print:hidden" data-testid="period-moved-notice" role="status">
             {tx.page.moved(rangeLabel(ef, et))}
@@ -393,9 +406,9 @@ const DashboardView = memo(function DashboardView({ datasetFrom, datasetTo, rele
             <Segmented label={tx.page.compareView} testId="compare-tab" value={compareTab} onChange={showCompare} stretch tall className="md:hidden mb-3"
               options={[["map", tx.page.map], ["list", tx.page.list]]} />
             <div className="flex flex-wrap gap-4 items-start">
-              <div className={`flex-[999_1_560px] min-w-0 ${compareTab === "map" ? "" : "hidden md:block"}`}>
+              <div ref={mapBox} className={`flex-[999_1_560px] min-w-0 ${compareTab === "map" ? "" : "hidden md:block"}`}>
                 <MapPanel isDark={isDark} ptype={ptype} from={from} to={to} datasetFrom={datasetFrom} datasetTo={datasetTo}
-                  area={area} selArr={selArr} areaParams={areaP} mode={mapMode} setMode={setMode}
+                  area={area} street={street} selArr={selArr} areaParams={areaP} mode={mapMode} setMode={setMode}
                   level={mapLevel} setLevel={setLevel} arrStats={arrStats} communeStats={communeStats}
                   statsLoading={byArr.isLoading || byCommune.isLoading} statsError={byArr.isError || byCommune.isError}
                   retryStats={retryStats} arrTrend={arrTrend} communeTrend={communeTrend} trendFetching={arrTrendQ.isFetching || communeTrendQ.isFetching}

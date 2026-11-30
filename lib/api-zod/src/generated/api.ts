@@ -366,6 +366,8 @@ export const getSalesPointsQueryQuartierRegExp = new RegExp('^[0-9]{7}$');
 export const getSalesPointsQueryCommuneRegExp = new RegExp('^[0-9]{5}$');
 export const getSalesPointsQueryFromRegExp = new RegExp('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
 export const getSalesPointsQueryToRegExp = new RegExp('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+export const getSalesPointsQueryStreetMax = 60;
+
 
 
 export const GetSalesPointsQueryParams = zod.object({
@@ -375,7 +377,8 @@ export const GetSalesPointsQueryParams = zod.object({
   "department": zod.enum(['92', '93', '94']).optional().describe('Restrict to one Department. Only the three suburban Departments are Areas.'),
   "commune": zod.coerce.string().regex(getSalesPointsQueryCommuneRegExp).optional().describe('Restrict to one Commune, identified by its INSEE code (the id of the commune boundaries and area stats).'),
   "from": zod.coerce.string().regex(getSalesPointsQueryFromRegExp).optional().describe('First day to include (YYYY-MM-DD). Defaults to the start of the data.'),
-  "to": zod.coerce.string().regex(getSalesPointsQueryToRegExp).optional().describe('Last day to include (YYYY-MM-DD). Defaults to the end of the data.')
+  "to": zod.coerce.string().regex(getSalesPointsQueryToRegExp).optional().describe('Last day to include (YYYY-MM-DD). Defaults to the end of the data.'),
+  "street": zod.coerce.string().min(1).max(getSalesPointsQueryStreetMax).optional().describe('Restrict to the Sales of one Street, by its name. A Street is named within an Area, so pair it with an Area parameter.')
 })
 
 export const GetSalesPointsResponse = zod.object({

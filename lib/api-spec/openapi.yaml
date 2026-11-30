@@ -238,6 +238,7 @@ paths:
         - $ref: "#/components/parameters/Commune"
         - $ref: "#/components/parameters/From"
         - $ref: "#/components/parameters/To"
+        - $ref: "#/components/parameters/Street"
       responses:
         "200":
           description: The newest 5,000 points at most, and the count of all located Sales in the Selection

@@ -16,6 +16,8 @@ const TILE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQV
 const LIMIT_MS = 200;
 // A keystroke in the Area picker's search box, which also searches the Streets in the browser.
 const KEY_LIMIT_MS = 50;
+// A chosen Street changes the Area and the view of the map in one action, so it has its own limit.
+const STREET_LIMIT_MS = 250;
 const only = process.argv.slice(2);
 const results = [];
 let failed = false;
@@ -277,12 +279,12 @@ const sections = {
     page.off("request", countApi);
     check("streets: no request while typing", requests === 0, { requests });
 
-    // The Enter that chooses the Street is a Selection change, measured as in the steps section.
+    // The Enter that chooses the Street is a Selection change and a change of the map's view, measured as in the steps section.
     await search(p, "oberkmpf");
     const shown = await page.locator(oberkampf).isVisible();
     check("streets: a typing mistake still finds Rue Oberkampf", shown);
     await page.evaluate(() => { window.__countBlanks = true; });
-    await measure(p, "street Rue Oberkampf", () => page.keyboard.press("Enter"));
+    await measure(p, "street Rue Oberkampf", () => page.keyboard.press("Enter"), { limit: STREET_LIMIT_MS });
     const url = page.url();
     const cells = await page.evaluate(() => ({
       table: [...document.querySelectorAll('[data-testid^="row-tx-"] td:nth-child(2)')].map((td) => td.textContent),
@@ -294,6 +296,15 @@ const sections = {
     check("streets: the Sales list names the Street and shows only its Sales",
       await page.locator('[data-testid="text-sales-street"]').isVisible() && cells.table.length > 0 && cells.list.length > 0 && others.length === 0,
       { rows: cells.table.length, cards: cells.list.length, others: others.slice(0, 3) });
+
+    const plotted = await page.locator('[data-testid="text-dots-plotted"]').textContent({ timeout: 5000 }).catch(() => null);
+    const mapInView = await page.waitForFunction(() => {
+      const r = document.querySelector('[data-testid="card-map"]').getBoundingClientRect();
+      return r.top >= 0 && r.top < innerHeight / 2;
+    }, null, { timeout: 3000 }).then(() => true, () => false);
+    check("streets: the page moves to the map", mapInView);
+    check("streets: the map shows the Street's Sales as dots",
+      new URL(url).searchParams.get("map") === "dots" && !!plotted && plotted.includes("Rue Oberkampf"), { url: new URL(url).search, plotted });
 
     await click(page, "filter-arr-12");
     await settle(net);

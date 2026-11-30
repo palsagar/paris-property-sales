@@ -11,6 +11,7 @@ import type { DepartmentParameter } from './departmentParameter';
 import type { FromParameter } from './fromParameter';
 import type { PropertyTypeParameter } from './propertyTypeParameter';
 import type { QuartierParameter } from './quartierParameter';
+import type { StreetParameter } from './streetParameter';
 import type { ToParameter } from './toParameter';
 
 export type GetSalesPointsParams = {
@@ -48,4 +49,10 @@ from?: FromParameter;
  * @pattern ^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$
  */
 to?: ToParameter;
+/**
+ * Restrict to the Sales of one Street, by its name. A Street is named within an Area, so pair it with an Area parameter.
+ * @minLength 1
+ * @maxLength 60
+ */
+street?: StreetParameter;
 };
